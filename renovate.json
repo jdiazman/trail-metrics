@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "includePaths": ["app/api/**", "app/web/**", ".github/workflows/**"],
+  "minimumReleaseAge": "1 day",
+  "packageRules": [
+    {
+      "description": "Group API production dependency updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["app/api/**"],
+      "matchDepTypes": ["dependencies", "optionalDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "API production dependencies"
+    },
+    {
+      "description": "Group API development dependency updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["app/api/**"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "API development dependencies"
+    },
+    {
+      "description": "Group web production dependency updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["app/web/**"],
+      "matchDepTypes": ["dependencies", "optionalDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Web production dependencies"
+    },
+    {
+      "description": "Group web development dependency updates",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["app/web/**"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Web development dependencies"
+    }
+  ]
+}
