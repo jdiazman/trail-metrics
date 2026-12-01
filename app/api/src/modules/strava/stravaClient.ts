@@ -6,7 +6,7 @@ import { StravaApiError, type StravaActivity, type StravaGetActivitiesOptions, t
  * StravaClient is a class that encapsulates the Strava API client functionality. 
  * It initializes the StravaModel and StravaService instances using the provided configuration at initialization. 
  */
-export class StravaClient {
+class StravaClient {
   readonly model: StravaModel
   readonly service: StravaService
 
