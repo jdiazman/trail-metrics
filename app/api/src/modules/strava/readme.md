@@ -1,7 +1,4 @@
 
-
-### Deprecated Documentation - Work In Progress
-TODO: Move to Strava Client readme
 ## 📡 Strava API
 
 Reference: https://developers.strava.com/docs/reference/ (API reference)  
