@@ -2,6 +2,11 @@ import type { NextFunction, Request, Response } from 'express'
 import type { StravaService } from './stravaService.js'
 import { StravaApiError } from './stravaModel.js'
 
+/**
+ * StravaController is a class that handles purely HTTP requests related to Strava activities.
+ * It uses the StravaService to fetch data from the Strava API and sends processed responses back to the client.
+ * The controller also includes error handling for Strava API errors and validation for query parameters.
+ */
 export class StravaController {
   constructor(private readonly service: StravaService) {}
 /**
