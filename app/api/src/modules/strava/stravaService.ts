@@ -1,6 +1,6 @@
 import type { StravaActivity, StravaGetActivitiesOptions } from './stravaModel.js'
 
-export interface StravaModelPort {
+export interface StravaClientPort {
   getActivities(options?: StravaGetActivitiesOptions): Promise<StravaActivity[]>
   getActivity(activityId: number | string): Promise<StravaActivity>
 }
@@ -18,7 +18,7 @@ export interface StravaServiceOptions {
 }
 
 export class StravaService {
-  constructor(private readonly model: StravaModelPort) {}
+  constructor(private readonly client: StravaClientPort) {}
 
   async getActivities(options: StravaServiceOptions = {}): Promise<StravaActivity[]> {
     const perPage = options.perPage ?? 200
@@ -26,7 +26,7 @@ export class StravaService {
     let page = 1
 
     while (true) {
-      const batch = await this.model.getActivities({
+      const batch = await this.client.getActivities({
         ...(options.afterTimestamp === undefined ? {} : { after: options.afterTimestamp }),
         page,
         perPage,
@@ -42,7 +42,7 @@ export class StravaService {
   }
 
   async getActivity(activityId: number | string): Promise<StravaActivity> {
-    return await this.model.getActivity(activityId)
+    return await this.client.getActivity(activityId)
   }
 
   isRunOrHike(activity: StravaActivity): boolean {

@@ -1,60 +1,33 @@
 import { config, type StravaConfig } from '../../config.js'
-import { StravaService } from './stravaService.js'
-import { StravaApiError, type StravaActivity, type StravaGetActivitiesOptions, type StravaModelConfig, type StravaTokenResponse } from './stravaModel.js'
+import { StravaApiError } from './stravaApiError.js'
+import type {
+  StravaActivity,
+  StravaClientConfig,
+  StravaGetActivitiesOptions,
+  StravaTokenResponse,
+} from './stravaModel.js'
 
-/**
- * StravaClient is a class that encapsulates the Strava API client functionality. 
- * It initializes the StravaModel and StravaService instances using the provided configuration at initialization. 
- */
-class StravaClient {
-  readonly model: StravaModel
-  readonly service: StravaService
-
-  constructor(stravaConfig: StravaConfig) {
-    this.model = new StravaModel({
-      clientId: stravaConfig.clientId,
-      clientSecret: stravaConfig.clientSecret,
-      refreshToken: stravaConfig.refreshToken,
-      ...(stravaConfig.accessToken === undefined
-        ? {}
-        : { accessToken: stravaConfig.accessToken }),
-      ...(stravaConfig.expiresAt === undefined
-        ? {}
-        : { expiresAt: stravaConfig.expiresAt }),
-    })
-    this.service = new StravaService(this.model)
-  }
-}
-
-export const stravaClient = new StravaClient(config.strava)
-
-
-
-/**
- * StravaModel is a class that handles the low-level interactions with the Strava API. 
- * It manages access tokens, refreshes them when necessary, and provides methods to fetch activities and specific activity details.
- */
-class StravaModel {
+export class StravaClient {
   private accessToken: string | undefined
   private expiresAt = 0
   private readonly fetchImpl: typeof fetch
 
-  constructor(private readonly config: StravaModelConfig) {
-    this.accessToken = config.accessToken
-    this.expiresAt = config.expiresAt ?? 0
-    this.fetchImpl = config.fetchImpl ?? fetch
+  constructor(private readonly clientConfig: StravaClientConfig) {
+    this.accessToken = clientConfig.accessToken
+    this.expiresAt = clientConfig.expiresAt ?? 0
+    this.fetchImpl = clientConfig.fetchImpl ?? fetch
   }
 
   async refreshToken(): Promise<void> {
     const body = new URLSearchParams({
-      client_id: this.config.clientId,
-      client_secret: this.config.clientSecret,
+      client_id: this.clientConfig.clientId,
+      client_secret: this.clientConfig.clientSecret,
       grant_type: 'refresh_token',
-      refresh_token: this.config.refreshToken,
+      refresh_token: this.clientConfig.refreshToken,
     })
 
     const response = await this.fetchImpl(
-      this.config.tokenUrl ?? 'https://www.strava.com/oauth/token',
+      this.clientConfig.tokenUrl ?? 'https://www.strava.com/oauth/token',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -76,12 +49,6 @@ class StravaModel {
     this.expiresAt = data.expires_at
   }
 
-  private async ensureToken(): Promise<void> {
-    if (!this.accessToken || Date.now() / 1000 >= this.expiresAt) {
-      await this.refreshToken()
-    }
-  }
-
   async getActivities(options: StravaGetActivitiesOptions = {}): Promise<StravaActivity[]> {
     const params: Record<string, string | number> = {}
     if (options.after !== undefined) params.after = options.after
@@ -99,15 +66,17 @@ class StravaModel {
   }
 
   async get<T>(endpoint: string, params?: Record<string, string | number>): Promise<T> {
-    return await this.rawGet<T>(endpoint, params)
-  }
-
-  private async rawGet<T>(endpoint: string, params?: Record<string, string | number>): Promise<T> {
-    await this.ensureToken()
-    const url = new URL(`${this.config.baseUrl ?? 'https://www.strava.com/api/v3'}${endpoint}`)
-    if (params) {
-      for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value))
+    if (!this.accessToken || Date.now() / 1000 >= this.expiresAt) {
+      await this.refreshToken()
     }
+
+    const url = new URL(`${this.clientConfig.baseUrl ?? 'https://www.strava.com/api/v3'}${endpoint}`)
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        url.searchParams.set(key, String(value))
+      }
+    }
+
     const response = await this.fetchImpl(url, {
       headers: { Authorization: `Bearer ${this.accessToken}` },
     })
@@ -119,6 +88,7 @@ class StravaModel {
         stravaMessage,
       )
     }
+
     return await response.json() as T
   }
 
@@ -147,3 +117,5 @@ class StravaModel {
     return undefined
   }
 }
+
+export const stravaClient = new StravaClient(config.strava)

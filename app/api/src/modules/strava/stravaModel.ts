@@ -23,7 +23,7 @@ export interface StravaGetActivitiesOptions {
   per_page?: number
 }
 
-export interface StravaModelConfig {
+export interface StravaClientConfig {
   clientId: string
   clientSecret: string
   refreshToken: string
@@ -32,14 +32,4 @@ export interface StravaModelConfig {
   tokenUrl?: string
   baseUrl?: string
   fetchImpl?: typeof fetch
-}
-
-export class StravaApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly stravaMessage?: string,
-  ) {
-    super(message)
-  }
 }

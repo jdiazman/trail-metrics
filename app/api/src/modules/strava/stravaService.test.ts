@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { StravaService, type StravaModelPort } from './stravaService.js'
+import { StravaService, type StravaClientPort } from './stravaService.js'
 import type { StravaActivity } from './stravaModel.js'
 
 describe('StravaService', () => {
   it('filters run and hike activities', () => {
-    const model: StravaModelPort = {
+    const client: StravaClientPort = {
       getActivities: async () => [],
       getActivity: async () => ({}),
     }
-    const service = new StravaService(model)
+    const service = new StravaService(client)
 
     const activities: StravaActivity[] = [
       { name: 'Morning Run', sport_type: 'Run', distance: 5000, total_elevation_gain: 100 },
@@ -21,7 +21,7 @@ describe('StravaService', () => {
 
   it('paginates activities and returns the complete list', async () => {
     let page = 0
-    const model: StravaModelPort = {
+    const client: StravaClientPort = {
       getActivities: async (options) => {
         page += 1
         expect(options?.perPage).toBe(2)
@@ -31,7 +31,7 @@ describe('StravaService', () => {
       },
       getActivity: async () => ({}),
     }
-    const service = new StravaService(model)
+    const service = new StravaService(client)
 
     const activities = await service.getActivities({ perPage: 2 })
     expect(activities.map((activity) => activity.id)).toEqual([1, 2, 3])

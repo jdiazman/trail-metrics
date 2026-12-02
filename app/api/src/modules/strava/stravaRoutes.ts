@@ -3,7 +3,9 @@ import { StravaController } from './stravaController.js'
 import { StravaService } from './stravaService.js'
 import { stravaClient } from './stravaClient.js'
 
-export function createStravaRouter(service: StravaService = stravaClient.service): Router {
+const stravaService = new StravaService(stravaClient)
+
+export function createStravaRouter(service: StravaService = stravaService): Router {
   const controller = new StravaController(service)
   const router = Router()
 
