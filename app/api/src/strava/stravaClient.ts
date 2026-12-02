@@ -80,11 +80,50 @@ export class StravaClient {
     this.accessToken = data.access_token
     this.refreshToken = data.refresh_token
     this.expiresAt = data.expires_at
+    //TODO: remove logging, debugging
     console.info('Strava token refreshed; rotated refresh token kept in memory.')
     console.log('AT:', this.accessToken)
     console.log('RT:', this.refreshToken)
     console.log('Expires at:', this.expiresAt)
   }
+
+  }
+  
+// Singleton instance and initialization logic for the StravaClient
+let stravaClientInstance: StravaClient | undefined
+let initializationPromise: Promise<StravaClient> | undefined
+
+/**
+ * Initializes the Strava client and returns a promise resolving to the client instance.
+ * @returns A promise that resolves to the initialized Strava client.
+ */
+export function initStravaClient(): Promise<StravaClient> {
+  if (stravaClientInstance) return Promise.resolve(stravaClientInstance)
+  if (initializationPromise) return initializationPromise
+
+  const client = new StravaClient(config.strava)
+  initializationPromise = client
+    .getAccessToken()
+    .then(() => {
+      stravaClientInstance = client
+      console.info('Strava client initialized.')
+      return client
+    })
+    .catch((error: unknown) => {
+      initializationPromise = undefined
+      throw error
+    })
+
+  return initializationPromise
 }
 
-export const stravaClient = new StravaClient(config.strava)
+/**
+ * Gets the singleton instance of the Strava client. If the client has not been initialized yet, it will initialize it first.
+ * @returns A promise that resolves to the Strava client instance.
+ */
+export async function getStravaClient(): Promise<StravaClient> {
+  if (!stravaClientInstance) {
+    return await initStravaClient()
+  }
+  return stravaClientInstance
+}
