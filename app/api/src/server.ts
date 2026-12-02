@@ -1,10 +1,11 @@
-import app from './app.js'
-import { config } from './config.js'
-import { stravaClient } from './modules/strava/stravaClient.js'
+import app from './app.ts'
+import { config } from './config.ts'
+import { stravaClient } from './strava/stravaClient.ts'
 
 const PORT = config.port
 
-await stravaClient.getAccessToken()
+const stravaToken = await stravaClient.getAccessToken()
+console.log('Strava access token:', stravaToken)
 
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`)

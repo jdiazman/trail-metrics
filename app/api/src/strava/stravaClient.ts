@@ -1,6 +1,10 @@
-import { config } from '../../config.js'
-import type { StravaClientConfig, StravaTokenResponse } from './stravaModel.js'
+import { config } from '../config.ts'
+import type { StravaClientConfig, StravaTokenResponse } from './stravaModel.ts'
 
+
+/**
+ * A client for interacting with the Strava API, handling access token management and refresh logic.
+ */
 export class StravaClient {
   private accessToken: string | undefined
   private refreshToken: string
@@ -15,7 +19,10 @@ export class StravaClient {
     this.refreshToken = clientConfig.refreshToken
     this.expiresAt = clientConfig.expiresAt ?? 0
   }
-
+  /**
+   * Gets a valid access token for the Strava API. If the current access token is expired or not present, it will refresh the token using the refresh token.
+   * @returns A promise that resolves to a valid access token string.
+   */
   async getAccessToken(): Promise<string> {
     if (!this.accessToken || Date.now() / 1000 >= this.expiresAt) {
       if (!this.refreshInProgress) {
@@ -37,7 +44,10 @@ export class StravaClient {
     }
     return this.accessToken
   }
-
+  /**
+   * Refreshes the access token using the refresh token. This method is called internally when the access token is expired or not present. It updates the access token, refresh token, and expiration time in memory.
+   * @returns A promise that resolves when the access token has been refreshed successfully.
+   */
   private async refreshAccessToken(): Promise<void> {
     const body = new URLSearchParams({
       client_id: this.clientConfig.clientId,
@@ -71,6 +81,9 @@ export class StravaClient {
     this.refreshToken = data.refresh_token
     this.expiresAt = data.expires_at
     console.info('Strava token refreshed; rotated refresh token kept in memory.')
+    console.log('AT:', this.accessToken)
+    console.log('RT:', this.refreshToken)
+    console.log('Expires at:', this.expiresAt)
   }
 }
 

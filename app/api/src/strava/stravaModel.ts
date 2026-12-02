@@ -1,3 +1,6 @@
+/**
+ * This module defines the data structures and interfaces used for interacting with the Strava API, including token responses and client configuration.
+ */
 export interface StravaTokenResponse {
   access_token: string
   expires_at: number
