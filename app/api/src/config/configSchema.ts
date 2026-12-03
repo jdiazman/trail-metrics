@@ -15,5 +15,10 @@ export const appConfigSchema = z.strictObject({
       accessToken: z.string().min(1).optional(),
       expiresAt: z.number().int().nonnegative().optional(),
     }),
+    garmin: z
+      .strictObject({
+        apiKey: z.string().min(1),
+      })
+      .optional(),
   }),
 })

@@ -2,6 +2,7 @@ import 'dotenv/config'
 
 import {
   ClientsConfig,
+  GarminConfig,
   ServerConfig,
   StravaConfig,
   TrailMetricsConfig,
@@ -30,9 +31,12 @@ export const loadConfig = (
     configValues.clients.strava.accessToken,
     configValues.clients.strava.expiresAt,
   )
+  const garmin = configValues.clients.garmin
+    ? new GarminConfig(configValues.clients.garmin.apiKey)
+    : undefined
 
   return new TrailMetricsConfig(
     new ServerConfig(configValues.server.port),
-    new ClientsConfig(strava),
+    new ClientsConfig(strava, garmin),
   )
 }

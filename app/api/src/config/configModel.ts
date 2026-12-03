@@ -34,6 +34,18 @@ export class StravaConfig {
     if (expiresAt !== undefined) this.expiresAt = expiresAt
   }
 }
+//TODO: For now its optional as not fully inspected the return tuypes and requirements
+export class GarminConfig {
+  apiKey: string
+
+  constructor(apiKey: string) {
+    if (!apiKey) {
+      throw new Error('Missing required Garmin API key')
+    }
+
+    this.apiKey = apiKey
+  }
+}
 
 export class ServerConfig {
   port: number
@@ -49,9 +61,11 @@ export class ServerConfig {
 
 export class ClientsConfig {
   strava: StravaConfig
+  garmin?: GarminConfig
 
-  constructor(strava: StravaConfig) {
+  constructor(strava: StravaConfig, garmin?: GarminConfig) {
     this.strava = strava
+    if (garmin !== undefined) this.garmin = garmin
   }
 }
 
