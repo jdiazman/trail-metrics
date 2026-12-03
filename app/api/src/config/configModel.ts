@@ -1,6 +1,6 @@
 
 // Raw env vars
-export interface StravaConfigRaw {
+interface StravaConfigRaw {
   clientId: string
   clientSecret: string
   refreshToken: string
