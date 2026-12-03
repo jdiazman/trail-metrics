@@ -13,11 +13,7 @@ Auth docs: https://developers.strava.com/docs/authentication/ (OAuth flow)
 
 ### Configuration
 1. Register your app at https://www.strava.com/settings/api and set a Redirect URI.
-2. Add these environment variables to your local/dev config:
-    - STRAVA_CLIENT_ID
-    - STRAVA_CLIENT_SECRET
-    - STRAVA_REDIRECT_URI
-    - (optional) STRAVA_ACCESS_TOKEN / STRAVA_REFRESH_TOKEN for short-term testing
+2. Set `APP_CONFIG` in your local or deployment environment using the JSON structure in `../../.env.example`. Keep credentials in environment variables or a cloud secret manager rather than committing them.
 3. Start the OAuth flow to obtain an authorization code:
     - Example authorize URL:
       https://www.strava.com/oauth/authorize?client_id=YOUR_CLIENT_ID&response_type=code&redirect_uri=YOUR_REDIRECT_URI&scope=activity:read

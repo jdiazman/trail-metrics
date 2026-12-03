@@ -1,4 +1,3 @@
-import { config } from '../config.ts'
 import type { StravaClientConfig, StravaTokenResponse } from './stravaModel.ts'
 
 
@@ -97,11 +96,11 @@ let initializationPromise: Promise<StravaClient> | undefined
  * Initializes the Strava client and returns a promise resolving to the client instance.
  * @returns A promise that resolves to the initialized Strava client.
  */
-export function initStravaClient(): Promise<StravaClient> {
+export function initStravaClient(clientConfig: StravaClientConfig): Promise<StravaClient> {
   if (stravaClientInstance) return Promise.resolve(stravaClientInstance)
   if (initializationPromise) return initializationPromise
 
-  const client = new StravaClient(config.strava)
+  const client = new StravaClient(clientConfig)
   initializationPromise = client
     .getAccessToken()
     .then(() => {
@@ -121,9 +120,9 @@ export function initStravaClient(): Promise<StravaClient> {
  * Gets the singleton instance of the Strava client. If the client has not been initialized yet, it will initialize it first.
  * @returns A promise that resolves to the Strava client instance.
  */
-export async function getStravaClient(): Promise<StravaClient> {
+export async function getStravaClient(clientConfig: StravaClientConfig): Promise<StravaClient> {
   if (!stravaClientInstance) {
-    return await initStravaClient()
+    return await initStravaClient(clientConfig)
   }
   return stravaClientInstance
 }

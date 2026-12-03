@@ -1,11 +1,11 @@
 import app from './app.ts'
-import { config } from './config.ts'
+import { loadConfig } from './config/config.ts'
 import { getStravaClient } from './strava/stravaClient.ts'
 
-const PORT = config.port
+const config = loadConfig()
 
-await getStravaClient()
+await getStravaClient(config.clients.strava)
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`)
+app.listen(config.server.port, () => {
+  console.log(`Server is running on port ${config.server.port}`)
 })

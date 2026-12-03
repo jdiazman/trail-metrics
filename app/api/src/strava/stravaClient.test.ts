@@ -1,7 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StravaClientConfig } from './stravaModel.ts'
-
-let stravaModule: typeof import('./stravaClient.ts')
+import * as stravaModule from './stravaClient.ts'
 
 const makeConfig = (overrides: Partial<StravaClientConfig> = {}): StravaClientConfig => ({
   clientId: 'test-client-id',
@@ -20,22 +19,9 @@ const tokenResponse = (accessToken: string, refreshToken: string, expiresAt: num
     { status: 200 },
   )
 
-beforeAll(async () => {
-  vi.stubEnv('STRAVA_CLIENT_ID', 'test-client-id')
-  vi.stubEnv('STRAVA_CLIENT_SECRET', 'test-client-secret')
-  vi.stubEnv('STRAVA_REFRESH_TOKEN', 'test-refresh-token')
-  vi.stubEnv('STRAVA_ACCESS_TOKEN', '')
-  vi.stubEnv('STRAVA_ACCESS_TOKEN_EXPIRES_AT', '')
-  stravaModule = await import('./stravaClient.ts')
-})
-
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
-})
-
-afterAll(() => {
-  vi.unstubAllEnvs()
 })
 
 describe('StravaClient', () => {
@@ -111,15 +97,16 @@ describe('Strava client singleton', () => {
       .mockResolvedValueOnce(
         tokenResponse('singleton-access-token', 'singleton-refresh-token', 1_900_000_000),
       )
+    const config = makeConfig()
     vi.stubGlobal('fetch', fetchImpl)
 
-    await expect(stravaModule.getStravaClient()).rejects.toThrow(
+    await expect(stravaModule.getStravaClient(config)).rejects.toThrow(
       'Strava token refresh failed (400): invalid refresh token',
     )
 
-    const client = await stravaModule.getStravaClient()
-    expect(await stravaModule.getStravaClient()).toBe(client)
-    await expect(stravaModule.initStravaClient()).resolves.toBe(client)
+    const client = await stravaModule.getStravaClient(config)
+    expect(await stravaModule.getStravaClient(config)).toBe(client)
+    await expect(stravaModule.initStravaClient(config)).resolves.toBe(client)
     expect(fetchImpl).toHaveBeenCalledTimes(2)
   })
 })
