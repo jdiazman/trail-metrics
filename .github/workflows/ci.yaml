@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   api:
-    name: API dependency install
+    name: Backend 
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,9 +25,11 @@ jobs:
           cache-dependency-path: app/api/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Run tests
+        run: npm run test
 
   web:
-    name: Web checks
+    name: Frontend
     runs-on: ubuntu-latest
     defaults:
       run:

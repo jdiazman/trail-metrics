@@ -1,8 +1,11 @@
-import 'dotenv/config'
-import app from './app.js'
+import app from './app.ts'
+import { loadConfig } from './config/config.ts'
+import { getStravaClient } from './strava/stravaClient.ts'
 
-const PORT = process.env.PORT || 3000
+const config = loadConfig()
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`)
+await getStravaClient(config.clients.strava)
+
+app.listen(config.server.port, () => {
+  console.log(`Server is running on port ${config.server.port}`)
 })

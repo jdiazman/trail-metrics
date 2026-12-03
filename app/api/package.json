@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "vitest run src",
+    "knip": "knip"
   },
   "author": "jdiazmanteca@gmail.com",
   "dependencies": {
@@ -15,9 +17,11 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
+    "knip": "^6.49.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "description": "",
   "type": "module"
