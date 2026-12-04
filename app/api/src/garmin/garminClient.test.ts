@@ -31,7 +31,7 @@ describe('GarminClient', () => {
         method: 'POST',
         headers: {
           Authorization: 'ApiKey api-key-secret',
-          Accept: 'application/json',
+          Accept: '*/*',
         },
       },
     )
@@ -48,6 +48,16 @@ describe('GarminClient', () => {
     expect(JSON.stringify(debug.mock.calls)).not.toContain('access-token-secret')
     expect(JSON.stringify(debug.mock.calls)).not.toContain('refresh-token-secret')
     expect(JSON.stringify(debug.mock.calls)).not.toContain('api-key-secret')
+  })
+
+  it("accepts Garmin's raw JWT token response", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response('header.payload.signature', { status: 200 }),
+    )
+    vi.spyOn(console, 'debug').mockImplementation(() => {})
+    const client = new GarminClient({ apiKey: 'api-key-secret' }, fetchImpl)
+
+    await expect(client.requestAccessToken()).resolves.toBe('header.payload.signature')
   })
 
   it('surfaces token endpoint errors without logging the response body', async () => {

@@ -21,7 +21,7 @@ export class GarminClient {
       method: 'POST',
       headers: {
         Authorization: `ApiKey ${this.clientConfig.apiKey}`,
-        Accept: 'application/json',
+        Accept: '*/*',
       },
     })
 
