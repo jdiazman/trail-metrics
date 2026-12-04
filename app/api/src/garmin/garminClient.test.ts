@@ -1,73 +1,66 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import axios, {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosAdapter,
+  type InternalAxiosRequestConfig,
+} from 'axios'
+import { describe, expect, it } from 'vitest'
 import { GarminClient } from './garminClient.ts'
 
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
 describe('GarminClient', () => {
-  it('requests a personal API token and logs only response field metadata', async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          access_token: 'access-token-secret',
-          refresh_token: 'refresh-token-secret',
-          expires_in: 3600,
-        }),
-        { status: 200 },
-      ),
+  it('requests a token with the expected URL, headers, and text response type', async () => {
+    let requestConfig: InternalAxiosRequestConfig | undefined
+    const adapter: AxiosAdapter = async (config) => {
+      requestConfig = config
+      return {
+        data: 'header.payload.signature',
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      }
+    }
+    const client = new GarminClient(
+      { apiKey: 'api-key-secret' },
+      axios.create({ adapter }),
     )
-    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
-    const client = new GarminClient({ apiKey: 'api-key-secret' }, fetchImpl)
-
-    await expect(client.requestAccessToken()).resolves.toEqual({
-      access_token: 'access-token-secret',
-      refresh_token: 'refresh-token-secret',
-      expires_in: 3600,
-    })
-    expect(fetchImpl).toHaveBeenCalledWith(
-      'https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: 'ApiKey api-key-secret',
-          Accept: '*/*',
-        },
-      },
-    )
-    expect(debug).toHaveBeenCalledWith('Garmin token response summary (values redacted):', {
-      format: 'json',
-      fields: {
-        access_token: 'string',
-        refresh_token: 'string',
-        expires_in: 'number',
-      },
-      hasAccessToken: true,
-      hasRefreshToken: true,
-    })
-    expect(JSON.stringify(debug.mock.calls)).not.toContain('access-token-secret')
-    expect(JSON.stringify(debug.mock.calls)).not.toContain('refresh-token-secret')
-    expect(JSON.stringify(debug.mock.calls)).not.toContain('api-key-secret')
-  })
-
-  it("accepts Garmin's raw JWT token response", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response('header.payload.signature', { status: 200 }),
-    )
-    vi.spyOn(console, 'debug').mockImplementation(() => {})
-    const client = new GarminClient({ apiKey: 'api-key-secret' }, fetchImpl)
 
     await expect(client.requestAccessToken()).resolves.toBe('header.payload.signature')
+    expect(requestConfig).toMatchObject({
+      method: 'post',
+      url: 'https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token',
+      headers: {
+        Authorization: 'ApiKey api-key-secret',
+        Accept: '*/*',
+      },
+      responseType: 'text',
+    })
   })
 
-  it('surfaces token endpoint errors without logging the response body', async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response('sensitive error body', { status: 401 }))
-    const client = new GarminClient({ apiKey: 'api-key-secret' }, fetchImpl)
-
-    await expect(client.requestAccessToken()).rejects.toThrow(
-      'Garmin access-token request failed (401)',
+  it('propagates token endpoint errors', async () => {
+    const adapter: AxiosAdapter = async (config) => {
+      const response = {
+        data: 'error',
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: new AxiosHeaders(),
+        config,
+      }
+      throw new AxiosError(
+        'Request failed with status code 401',
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
+        response,
+      )
+    }
+    const client = new GarminClient(
+      { apiKey: 'api-key-secret' },
+      axios.create({ adapter }),
     )
+
+    await expect(client.requestAccessToken()).rejects.toMatchObject({
+      response: { status: 401 },
+    })
   })
 })
