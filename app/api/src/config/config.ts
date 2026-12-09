@@ -31,9 +31,7 @@ export const loadConfig = (
     configValues.clients.strava.accessToken,
     configValues.clients.strava.expiresAt,
   )
-  const garmin = configValues.clients.garmin
-    ? new GarminConfig(configValues.clients.garmin.apiKey)
-    : undefined
+  const garmin = new GarminConfig(configValues.clients.garmin.apiKey)
 
   return new TrailMetricsConfig(
     new ServerConfig(configValues.server.port),

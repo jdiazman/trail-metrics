@@ -19,6 +19,5 @@ export const appConfigSchema = z.strictObject({
       .strictObject({
         apiKey: z.string().min(1),
       })
-      .optional(),
   }),
 })
