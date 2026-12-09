@@ -14,11 +14,13 @@ describe('loadConfig', () => {
             accessToken: 'access-token',
             expiresAt: 1_900_000_000,
           },
+          garmin: { apiKey: 'garmin-api-key' },
         },
       }),
     )
 
     expect(config.server.port).toBe(3000)
+    expect(config.clients.garmin?.apiKey).toBe('garmin-api-key')
     expect(config.clients.strava).toMatchObject({
       clientId: 'client-id',
       clientSecret: 'client-secret',
