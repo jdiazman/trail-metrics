@@ -6,6 +6,8 @@ import { GarminApi } from "./garminApi.ts"
  * Client for Garmin Connect's Personal API.
  */
 export class GarminClient {
+  private accessToken?: string
+
   constructor(
     private readonly clientConfig: GarminClientConfig,
     private readonly httpClient?: AxiosInstance,
@@ -20,7 +22,20 @@ export class GarminClient {
       this.clientConfig.apiKey,
       this.httpClient,
     )
+    if (typeof response !== "string" || response.length === 0) {
+      throw new Error("Garmin returned an invalid access token.")
+    }
+
+    this.accessToken = response
     return response
+  }
+
+  async getUserSummary(): Promise<unknown> {
+    if (!this.accessToken) {
+      throw new Error("Garmin client has not been initialized.")
+    }
+
+    return GarminApi.getUserSummary(this.accessToken, this.httpClient)
   }
 }
 

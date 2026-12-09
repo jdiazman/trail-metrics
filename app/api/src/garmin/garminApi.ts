@@ -26,6 +26,19 @@ const GarminApi = {
 
     return response.data
   },
+  async getUserSummary(
+    accessToken: string,
+    httpClient: AxiosInstance = apiClient,
+  ): Promise<unknown> {
+    const response = await httpClient.get<unknown>(urls.test, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: '*/*',
+      },
+    })
+    //TODO: Response type definitioin
+    return response.data
+  }
 }
 
 export { GarminApi }

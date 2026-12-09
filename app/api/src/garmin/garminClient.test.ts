@@ -63,4 +63,30 @@ describe('GarminClient', () => {
       response: { status: 401 },
     })
   })
+
+  it('uses the stored access token for user summary requests', async () => {
+    const requestConfigs: InternalAxiosRequestConfig[] = []
+    const adapter: AxiosAdapter = async (config) => {
+      requestConfigs.push(config)
+      return {
+        data: config.url?.endsWith('/token')
+          ? 'header.payload.signature'
+          : { summary: true },
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      }
+    }
+    const client = new GarminClient(
+      { apiKey: 'api-key-secret' },
+      axios.create({ adapter }),
+    )
+
+    await client.requestAccessToken()
+    await expect(client.getUserSummary()).resolves.toEqual({ summary: true })
+    expect(requestConfigs[1]?.headers.get('Authorization')).toBe(
+      'Bearer header.payload.signature',
+    )
+  })
 })
