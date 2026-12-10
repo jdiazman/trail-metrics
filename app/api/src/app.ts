@@ -4,9 +4,12 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { getGarminClient } from './garmin/garminClient.ts'
 import type { TrailMetricsConfig } from './config/configModel.ts'
+import { openApiSpec } from './swagger/openapi.ts'
+import swaggerUi from 'swagger-ui-express'
 
 export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
   const app = express()
+  // Security Mware
   app.use(helmet())
   app.use(cors({
     origin: 'http://localhost:5173',
@@ -14,15 +17,6 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
     allowedHeaders: ['Content-Type', 'Authorization'],
     //credentials: true, 
   }))
-
-  app.use(express.json())
-
-
-  // Debugger Mware
-  app.use((req, res, next) => {
-    console.log(`Incoming request: ${req.method} ${req.url}`)
-    next()
-  })
 
   // Rate Limiter Mware
   const limiter = rateLimit({
@@ -32,15 +26,24 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
   })
   app.use(limiter)
 
-  // Health Check Endpoint
+  app.use(express.json())
 
+  // Debugger Mware
+  app.use((req, res, next) => {
+    console.log(`Incoming request: ${req.method} ${req.url}`)
+    next()
+  })
+
+  // Swagger UI endpoint
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec))
+  // Health Check Endpoint
   app.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
       service: 'trail-metrics-api',
     })
   })
-
+  // Test Summary Endpoint
   app.get('/testSummary', async (_req, res) => {
     const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
     const userSummary = await garminClient.getUserSummary()
