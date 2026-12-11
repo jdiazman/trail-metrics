@@ -12,13 +12,20 @@
   </table>
 </div>
 
-An open source personal tool to explore, analyze and visualize endurance training data through Strava API data. Aimed to help out planning and race preparation for endurance athletes.
+An open source personal tool to explore, analyze and visualize endurance training data through Garmin API data. Aimed to help out planning and race preparation for endurance athletes.
 
 ## 🚧 Project Status
 This repository is currently in its early development phase.  
 Work in progress includes:
 - Setting up the project structure
-- Refactoring to switch stack (Python client to Full Stack App)
+- Base clients for external data providing APIs established
+- Basic Middleware layer, security baseline
+- Basic repo config, dependency management, CI
+
+## ✔️ Next Steps
+- Build functional client APIs, based on available swagger doc
+- Setup data-model and architecture for storage
+- Design the frontend map and main areas
 
 ## 🎯 Goals
 - Analyze key training metrics
@@ -29,6 +36,7 @@ Work in progress includes:
 ## 🧠 Architecture
 - Backend: Node.js + Express + TypeScript
   - TypeScript Strava API Client (Module)
+  - TypeScript Garmin API Client (Module)
 - Frontend: React + TypeScript + Vite
 
 ## Getting Started
