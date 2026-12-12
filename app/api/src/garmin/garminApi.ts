@@ -1,6 +1,11 @@
 import type { AxiosInstance } from 'axios'
 import apiClient from '../app/apiClient.ts'
-import type { GarminTokenResponse } from './garminModel.ts'
+import type {
+  GarminActivity,
+  GarminFetchActivitiesParams,
+  GarminFetchActivitiesResponse,
+  GarminTokenResponse,
+} from './garminModel.ts'
 import urls from './garminUrls.ts'
 
 /**
@@ -36,9 +41,31 @@ const GarminApi = {
         Accept: '*/*',
       },
     })
-    //TODO: Response type definitioin
+
     return response.data
-  }
+  },
+  /**
+   * Fetches one page of Garmin activity summaries.
+   */
+  async fetchActivities(
+    accessToken: string,
+    params: GarminFetchActivitiesParams & { start: number; limit: number },
+    httpClient: AxiosInstance = apiClient,
+  ): Promise<GarminFetchActivitiesResponse> {
+    const response = await httpClient.get<GarminActivity[]>(urls.fetchActivities, {
+      params,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+    })
+
+    if (!Array.isArray(response.data)) {
+      throw new Error('Garmin activity search returned an invalid response.')
+    }
+
+    return response.data
+  },
 }
 
 export { GarminApi }

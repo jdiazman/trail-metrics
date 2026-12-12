@@ -46,7 +46,7 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
   // Test Summary Endpoint
   app.get('/testSummary', async (_req, res) => {
     const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
-    const userSummary = await garminClient.getUserSummary()
+    const userSummary = await garminClient.fetchActivityRecords()
 
     res.json(userSummary)
   })

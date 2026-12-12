@@ -63,9 +63,9 @@ categories:
 | Type | Initial values |
 | --- | --- |
 | `provider_type` | `garmin`, `strava` |
-| `activity_category` | `running`, `swimming`, `strength_training`, `cycling`, `hiking`, `walking`, `other` |
+| `activity_category` | `running`, `swimming`, `strength_training`, `hiit`, `cycling`, `hiking`, `walking`, `other` |
 | `goal_metric` | `distance_m`, `elevation_gain_m`, `duration_seconds` |
-| `goal_period` | `weekly` |
+| `goal_period` | `weekly`, `monthly`, `yearly` |
 
 Add enum values through a database migration when the application needs a new
 provider, activity category, metric, or period. `source_activity_type` remains
@@ -154,3 +154,18 @@ Apply these files in numeric order to a new database:
    primary keys, uniqueness, and validation constraints.
 
 These are initial setup DDL scripts, not an automated migration runner.
+
+## Application model and mapping
+
+The Garmin API response types are kept in `garminModel.ts`. They represent the
+provider's activity summaries, including provider-specific activity fields.
+`activities/activityModel.ts` defines the smaller `ActivityRecord` used by the
+application and aligned with the columns in `trail_metrics.activities`.
+
+`garminActivityMapper.ts` converts a Garmin summary into an `ActivityRecord`.
+It normalizes known `activityType.typeKey` values to the app's category enum,
+maps Garmin GMT start times to UTC `Date` values, and retains the original
+summary as `rawPayload`. The stored `durationSeconds` comes from Garmin's
+`duration`; `elapsedDuration` and `movingDuration` remain available in the raw
+payload. Unknown Garmin type keys map to `other` without discarding the source
+key or payload.
