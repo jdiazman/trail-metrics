@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { loadConfig } from './config.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getConfig, loadConfig } from './config.ts'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('loadConfig', () => {
   it('loads server and client configuration from APP_CONFIG', () => {
@@ -19,7 +23,7 @@ describe('loadConfig', () => {
         database: {
           host: 'localhost',
           port: 5432,
-          user: 'user',
+          username: 'user',
           password: 'password',
           database: 'database',
         },
@@ -50,5 +54,33 @@ describe('loadConfig', () => {
     })
 
     expect(() => loadConfig(rawConfig)).toThrow()
+  })
+
+  it('returns the same lazily loaded config instance on subsequent calls', () => {
+    vi.stubEnv(
+      'APP_CONFIG',
+      JSON.stringify({
+        server: { port: 3000 },
+        clients: {
+          strava: {
+            clientId: 'client-id',
+            clientSecret: 'client-secret',
+            refreshToken: 'refresh-token',
+          },
+          garmin: { apiKey: 'garmin-api-key' },
+        },
+        database: {
+          host: 'localhost',
+          port: 5432,
+          username: 'user',
+          password: 'password',
+          database: 'database',
+        },
+      }),
+    )
+
+    const config = getConfig()
+
+    expect(getConfig()).toBe(config)
   })
 })

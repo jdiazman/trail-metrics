@@ -47,3 +47,13 @@ export const loadConfig = (
     database
   )
 }
+
+let configInstance: TrailMetricsConfig | undefined
+
+export const getConfig = (): TrailMetricsConfig => {
+  if (!configInstance) {
+    configInstance = loadConfig()
+  }
+
+  return configInstance
+}
