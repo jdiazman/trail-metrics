@@ -2,7 +2,7 @@
 export const TestButton = () => {
   const handleClick = async () => {
     try {
-      const response = await fetch('/api/testSummary')
+      const response = await fetch('/api/testActivities')
       if (!response.ok) {
         throw new Error(`Request failed with status ${response.status}`)
       }

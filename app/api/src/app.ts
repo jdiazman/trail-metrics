@@ -4,6 +4,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { getGarminClient } from './garmin/garminClient.ts'
 import type { TrailMetricsConfig } from './config/configModel.ts'
+import { getActivityDateRange } from './activities/activityHelpers.ts'
 import { openApiSpec } from './swagger/openapi.ts'
 import swaggerUi from 'swagger-ui-express'
 
@@ -43,12 +44,20 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       service: 'trail-metrics-api',
     })
   })
-  // Test Summary Endpoint
-  app.get('/testSummary', async (_req, res) => {
-    const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
-    const userSummary = await garminClient.fetchActivityRecords()
+  // Test Garmin activity fetch endpoint
+  app.get('/testActivities', async (req, res) => {
+    const dateRange = getActivityDateRange(
+      req.query.startDate,
+      req.query.endDate,
+    )
+    if (!dateRange.success) {
+      return res.status(400).json({ error: dateRange.error })
+    }
 
-    res.json(userSummary)
+    const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
+    const activities = await garminClient.fetchActivityRecords(dateRange.dateRange)
+
+    res.json(activities)
   })
 
   return app

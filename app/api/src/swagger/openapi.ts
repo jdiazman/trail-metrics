@@ -15,11 +15,28 @@ export const openApiSpec = {
         },
       },
     },
-    '/testSummary': {
+    '/testActivities': {
       get: {
-        summary: 'Get the user summary',
+        summary: 'Fetch Garmin activity records',
+        parameters: [
+          {
+            name: 'startDate',
+            in: 'query',
+            required: false,
+            description: 'Inclusive YYYY-MM-DD date; defaults to six days before endDate.',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'endDate',
+            in: 'query',
+            required: false,
+            description: 'Inclusive YYYY-MM-DD date; defaults to today in UTC.',
+            schema: { type: 'string', format: 'date' },
+          },
+        ],
         responses: {
-          '200': { description: 'User summary returned' },
+          '200': { description: 'Garmin activity records returned' },
+          '400': { description: 'Invalid date range' },
         },
       },
     },
