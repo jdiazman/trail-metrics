@@ -16,6 +16,13 @@ describe('loadConfig', () => {
           },
           garmin: { apiKey: 'garmin-api-key' },
         },
+        database: {
+          host: 'localhost',
+          port: 5432,
+          user: 'user',
+          password: 'password',
+          database: 'database',
+        },
       }),
     )
 
