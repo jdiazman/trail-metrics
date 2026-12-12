@@ -1,9 +1,9 @@
 import { createApp } from './app.ts'
-import { loadConfig } from './config/config.ts'
+import { getConfig } from './config/config.ts'
 import { getStravaClient } from './strava/stravaClient.ts'
 import { getGarminClient } from './garmin/garminClient.ts'
 
-const config = loadConfig()
+const config = getConfig()
 const app = createApp(config)
 
 await getStravaClient(config.clients.strava)

@@ -1,13 +1,4 @@
 
-// Raw env vars
-interface StravaConfigRaw {
-  clientId: string
-  clientSecret: string
-  refreshToken: string
-  accessToken?: string
-  expiresAt?: number
-}
-
 // Config model
 export class StravaConfig {
   clientId: string
@@ -59,6 +50,26 @@ export class ServerConfig {
   }
 }
 
+export class DatabaseConfig {
+  host: string
+  port: number
+  username: string
+  password: string
+  database: string
+
+  constructor(host: string, port: number, username: string, password: string, database: string) {
+    if (!host || !port || !username || !password || !database) {
+      throw new Error('Missing required Database configuration')
+    }
+
+    this.host = host
+    this.port = port
+    this.username = username
+    this.password = password
+    this.database = database
+  }
+}
+
 export class ClientsConfig {
   strava: StravaConfig
   garmin: GarminConfig
@@ -72,9 +83,11 @@ export class ClientsConfig {
 export class TrailMetricsConfig {
   server: ServerConfig
   clients: ClientsConfig
+  database: DatabaseConfig
 
-  constructor(server: ServerConfig, clients: ClientsConfig) {
+  constructor(server: ServerConfig, clients: ClientsConfig, database: DatabaseConfig) {
     this.server = server
     this.clients = clients
+    this.database = database
   }
 }
