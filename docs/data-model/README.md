@@ -15,7 +15,7 @@ erDiagram
         text source_activity_type
         timestamptz started_at
         numeric distance_m
-        integer duration_seconds
+        numeric duration_seconds
         numeric elevation_gain_m
         jsonb raw_payload
         timestamptz fetched_at
@@ -36,6 +36,7 @@ erDiagram
         provider_type provider
         text resource
         text cursor
+        date completed_through_local_date
         timestamptz last_successful_sync_at
     }
 ```
@@ -49,10 +50,10 @@ to support different ID formats.
 
 The raw provider object is kept in `raw_payload` (`jsonb`) alongside commonly
 queried fields. Distance and elevation are stored in metres, duration in
-seconds, and `started_at` as a timestamp with time zone. Metrics can be null
-when the provider does not supply them. `activity_category` is the app's
-normalized category; retain the provider's original type separately in
-`source_activity_type`.
+seconds (including fractional seconds), and `started_at` as a timestamp with
+time zone. Metrics can be null when the provider does not supply them.
+`activity_category` is the app's normalized category; retain the provider's
+original type separately in `source_activity_type`.
 
 ## Enums
 
@@ -101,10 +102,41 @@ scope changes.
 ## Sync state
 
 `trail_metrics.sync_state` stores ingestion progress per provider and
-resource, such as an opaque API cursor and the last successful sync time. If
-the provider has no cursor, sync using an overlapping time window and upsert
-activities by their provider identity. Advance sync state only after the
-corresponding import succeeds.
+resource. `completed_through_local_date` records the last fully imported
+activity date where the provider's API uses local dates; `cursor` is available
+for providers with cursor-based pagination. Always upsert activities by
+provider identity and advance sync state only after the corresponding import
+succeeds.
+
+## Garmin activity search
+
+The Garmin Personal API documents
+`GET /activitylist-service/activities/search/activities` as a paginated
+activity-summary search. Its response maps to the activity facts as follows:
+
+| Garmin response field | Stored field |
+| --- | --- |
+| `activityId` | `provider_activity_id` |
+| `activityType.typeKey` | Source value for `source_activity_type` and normalized `activity_category` |
+| `startTimeGMT` | `started_at` (parse explicitly as UTC) |
+| `distance` | `distance_m` |
+| `duration` | `duration_seconds` |
+| `elevationGain` | `elevation_gain_m` |
+| Activity summary object | `raw_payload` |
+
+The search uses zero-based offset pagination (`start`, `limit`; default limit
+99), not a continuation cursor. `startDate` and `endDate` are inclusive and
+refer to the activity's local start date. Use a completed-through local date,
+re-fetch an overlapping date range, and upsert by activity ID to make retries
+safe. The endpoint defaults `excludeChildren` to true; set it to false if
+multisport child activities need to be imported, and avoid counting both a
+parent summary and its child activities toward the same goal. The raw payload
+retains parent/child metadata for that later handling.
+
+This endpoint returns summaries, which include the fields needed for the
+current distance, duration, and elevation goals. Detailed activity data or
+downloadable activity files are exposed through separate operations in the
+[Garmin Personal API Swagger docs](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/).
 
 Weekly progress should initially be calculated from activities when read.
 Persisted weekly summaries can be added later if query volume justifies them.

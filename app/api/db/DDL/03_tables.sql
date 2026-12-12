@@ -8,7 +8,7 @@ CREATE TABLE trail_metrics.activities (
     source_activity_type text,
     started_at timestamptz NOT NULL,
     distance_m numeric(12, 2),
-    duration_seconds integer,
+    duration_seconds numeric(12, 3),
     elevation_gain_m numeric(10, 2),
     raw_payload jsonb NOT NULL,
     fetched_at timestamptz NOT NULL DEFAULT now()
@@ -36,6 +36,7 @@ CREATE TABLE trail_metrics.sync_state (
     provider trail_metrics.provider_type NOT NULL,
     resource text NOT NULL,
     cursor text,
+    completed_through_local_date date,
     last_successful_sync_at timestamptz
 );
 
