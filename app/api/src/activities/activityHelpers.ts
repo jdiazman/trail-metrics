@@ -3,6 +3,11 @@ export interface ActivityDateRange {
   endDate: string
 }
 
+export interface ActivityTimestampRange {
+  start: Date
+  endExclusive: Date
+}
+
 export type ActivityDateRangeResult =
   | { success: true; dateRange: ActivityDateRange }
   | { success: false; error: string }
@@ -20,6 +25,21 @@ const addUtcDays = (date: string, days: number): string => {
   const value = new Date(`${date}T00:00:00.000Z`)
   value.setUTCDate(value.getUTCDate() + days)
   return value.toISOString().slice(0, 10)
+}
+
+export const getCurrentWeekUtcRange = (
+  now: Date = new Date(),
+): ActivityTimestampRange => {
+  const start = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  )
+  const daysSinceMonday = (start.getUTCDay() + 6) % 7
+  start.setUTCDate(start.getUTCDate() - daysSinceMonday)
+
+  const endExclusive = new Date(start)
+  endExclusive.setUTCDate(endExclusive.getUTCDate() + 7)
+
+  return { start, endExclusive }
 }
 
 export const getActivityDateRange = (

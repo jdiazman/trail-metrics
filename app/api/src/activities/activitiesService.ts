@@ -1,12 +1,20 @@
-import type { ActivityDateRange } from './activityHelpers.ts'
-import type { ActivityRecord } from './activityModel.ts'
+import {
+  getCurrentWeekUtcRange,
+  type ActivityDateRange,
+} from './activityHelpers.ts'
+import type { ActivityRecord, ActivitySummary } from './activityModel.ts'
 import { getGarminClient } from '../garmin/garminClient.ts'
 import type { GarminClientConfig } from '../garmin/garminModel.ts'
 import { query } from '../services/postgres.ts'
 import {
+  getCurrentWeekActivitiesSql,
   updateActivitiesSyncStatusSql,
   upsertActivitiesSql,
 } from './activitiesQueries.ts'
+
+interface ActivitySummaryQueryRow extends Omit<ActivitySummary, 'startedAt'> {
+  startedAt: Date
+}
 
 /**
  * Provided a list of activities, it will upsert the app storage.
@@ -39,6 +47,20 @@ const upsertActivities = async (
  */
 export const updateActivitiesSyncStatus = async (): Promise<void> => {
   await query(updateActivitiesSyncStatusSql, ['garmin', 'activities'])
+}
+
+export const getCurrentWeekActivities = async (): Promise<ActivitySummary[]> => {
+  const { start, endExclusive } = getCurrentWeekUtcRange()
+  // TODO: Replace this placeholder with the intended testing start date.
+  const testingStart = new Date(start)
+  testingStart.setUTCMonth(testingStart.getUTCMonth() - 1)
+  const result = await query(getCurrentWeekActivitiesSql, [testingStart, endExclusive])
+  const rows: ActivitySummaryQueryRow[] = result.rows
+
+  return rows.map(({ startedAt, ...activity }) => ({
+    ...activity,
+    startedAt: startedAt.toISOString(),
+  }))
 }
 
 /**

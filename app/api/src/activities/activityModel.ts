@@ -21,3 +21,7 @@ export interface ActivityRecord {
   elevationGainM: number | null
   rawPayload: Record<string, unknown>
 }
+
+export type ActivitySummary = Omit<ActivityRecord, 'rawPayload' | 'startedAt'> & {
+  startedAt: string
+}

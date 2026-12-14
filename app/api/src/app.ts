@@ -4,7 +4,10 @@ import cors from 'cors'
 import helmet from 'helmet'
 import type { TrailMetricsConfig } from './config/configModel.ts'
 import { getActivityDateRange } from './activities/activityHelpers.ts'
-import { syncGarminActivities } from './activities/activitiesService.ts'
+import {
+  getCurrentWeekActivities,
+  syncGarminActivities,
+} from './activities/activitiesService.ts'
 import { openApiSpec } from './swagger/openapi.ts'
 import swaggerUi from 'swagger-ui-express'
 
@@ -43,6 +46,16 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       status: 'ok',
       service: 'trail-metrics-api',
     })
+  })
+  app.get('/activities/current-week', async (_req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      const activities = await getCurrentWeekActivities()
+      res.json(activities)
+    } catch (error) {
+      console.error('Failed to fetch current-week activities:', error)
+      res.status(500).json({ error: 'Failed to fetch current-week activities.' })
+    }
   })
   // Sync Garmin activities into the database
   app.post('/garmin/activities/sync', async (req, res) => {

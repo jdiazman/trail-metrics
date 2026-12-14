@@ -15,6 +15,15 @@ export const openApiSpec = {
         },
       },
     },
+    '/activities/current-week': {
+      get: {
+        summary: 'List activities from the current UTC week',
+        responses: {
+          '200': { description: 'Current-week activity summaries returned' },
+          '500': { description: 'Activity query failed' },
+        },
+      },
+    },
     '/garmin/activities/sync': {
       post: {
         summary: 'Fetch and store Garmin activity records',

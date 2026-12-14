@@ -10,6 +10,7 @@ import {
 } from './config/configModel.ts'
 import { GarminClient, getGarminClient } from './garmin/garminClient.ts'
 import type { ActivityRecord } from './activities/activityModel.ts'
+import { getCurrentWeekUtcRange } from './activities/activityHelpers.ts'
 import { query } from './services/postgres.ts'
 
 vi.mock('./garmin/garminClient.ts', async (importOriginal) => {
@@ -59,6 +60,49 @@ const withServer = async (
 afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
+})
+
+describe('/activities/current-week', () => {
+  it('returns activity summaries for the current UTC week', async () => {
+    const startedAt = new Date('2026-12-14T08:30:00.000Z')
+    vi.mocked(query).mockResolvedValue({
+      rows: [{
+        provider: 'garmin',
+        providerActivityId: 'activity-1',
+        activityCategory: 'running',
+        sourceActivityType: 'trail_running',
+        startedAt,
+        distanceM: 5000,
+        durationSeconds: 1500,
+        elevationGainM: 25,
+      }],
+    } as never)
+    const expectedRange = getCurrentWeekUtcRange()
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/activities/current-week`)
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('cache-control')).toBe('no-store')
+      await expect(response.json()).resolves.toEqual([{
+        provider: 'garmin',
+        providerActivityId: 'activity-1',
+        activityCategory: 'running',
+        sourceActivityType: 'trail_running',
+        startedAt: startedAt.toISOString(),
+        distanceM: 5000,
+        durationSeconds: 1500,
+        elevationGainM: 25,
+      }])
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('FROM trail_metrics.activities'),
+        [expectedRange.start, expectedRange.endExclusive],
+      )
+      expect(vi.mocked(query).mock.calls[0]?.[0]).toContain(
+        'started_at < $2::timestamptz',
+      )
+    })
+  })
 })
 
 describe('/garmin/activities/sync', () => {

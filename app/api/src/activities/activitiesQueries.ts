@@ -57,3 +57,19 @@ export const updateActivitiesSyncStatusSql = `
   ON CONFLICT (provider, resource) DO UPDATE SET
     last_successful_sync_at = EXCLUDED.last_successful_sync_at
 `
+
+export const getCurrentWeekActivitiesSql = `
+  SELECT
+    provider,
+    provider_activity_id AS "providerActivityId",
+    activity_category AS "activityCategory",
+    source_activity_type AS "sourceActivityType",
+    started_at AS "startedAt",
+    distance_m::double precision AS "distanceM",
+    duration_seconds::double precision AS "durationSeconds",
+    elevation_gain_m::double precision AS "elevationGainM"
+  FROM trail_metrics.activities
+  WHERE started_at >= $1::timestamptz
+    AND started_at < $2::timestamptz
+  ORDER BY started_at DESC, provider, provider_activity_id
+`
