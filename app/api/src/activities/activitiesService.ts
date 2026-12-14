@@ -1,15 +1,16 @@
 import type { ActivityDateRange } from './activityHelpers.ts'
+import type { ActivityRecord } from './activityModel.ts'
 import { getGarminClient } from '../garmin/garminClient.ts'
 import type { GarminClientConfig } from '../garmin/garminModel.ts'
 import { query } from '../services/postgres.ts'
-import { upsertActivitiesSql } from './activitiesQueries.ts'
+import {
+  updateActivitiesSyncStatusSql,
+  upsertActivitiesSql,
+} from './activitiesQueries.ts'
 
-export const syncGarminActivities = async (
-  garminConfig: GarminClientConfig,
-  dateRange: ActivityDateRange,
+const upsertActivities = async (
+  activities: ActivityRecord[],
 ): Promise<number> => {
-  const garminClient = await getGarminClient(garminConfig)
-  const activities = await garminClient.fetchActivityRecords(dateRange)
   if (activities.length === 0) return 0
 
   const rows = activities.map((activity) => ({
@@ -26,4 +27,20 @@ export const syncGarminActivities = async (
   const result = await query(upsertActivitiesSql, [JSON.stringify(rows)])
 
   return result.rowCount ?? 0
+}
+
+export const updateActivitiesSyncStatus = async (): Promise<void> => {
+  await query(updateActivitiesSyncStatusSql, ['garmin', 'activities'])
+}
+
+export const syncGarminActivities = async (
+  garminConfig: GarminClientConfig,
+  dateRange: ActivityDateRange,
+): Promise<number> => {
+  const garminClient = await getGarminClient(garminConfig)
+  const activities = await garminClient.fetchActivityRecords(dateRange)
+  const syncedCount = await upsertActivities(activities)
+  await updateActivitiesSyncStatus()
+
+  return syncedCount
 }

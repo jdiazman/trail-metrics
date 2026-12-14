@@ -93,7 +93,17 @@ describe('/garmin/activities/sync', () => {
         startDate: '2026-12-01',
         endDate: '2026-12-07',
       })
-      expect(query).not.toHaveBeenCalled()
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('INSERT INTO trail_metrics.sync_state'),
+        ['garmin', 'activities'],
+      )
+      expect(query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('last_successful_sync_at'),
+        ['garmin', 'activities'],
+      )
     })
   })
 
@@ -112,7 +122,9 @@ describe('/garmin/activities/sync', () => {
     const client = new GarminClient({ apiKey: 'garmin-api-key' })
     vi.spyOn(client, 'fetchActivityRecords').mockResolvedValue([activity])
     vi.mocked(getGarminClient).mockResolvedValue(client)
-    vi.mocked(query).mockResolvedValue({ rowCount: 1 } as never)
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rowCount: 1 } as never)
+      .mockResolvedValueOnce({ rowCount: 1 } as never)
 
     await withServer(async (baseUrl) => {
       const response = await fetch(
@@ -125,11 +137,12 @@ describe('/garmin/activities/sync', () => {
         status: 'completed',
         syncedCount: 1,
       })
-      expect(query).toHaveBeenCalledTimes(1)
-      const [sql, params] = vi.mocked(query).mock.calls[0] ?? []
-      expect(sql).toContain('INSERT INTO trail_metrics.activities')
-      expect(sql).toContain('ON CONFLICT (provider, provider_activity_id) DO UPDATE')
-      expect(params).toEqual([
+      expect(query).toHaveBeenCalledTimes(2)
+      const [activitySql, activityParams] = vi.mocked(query).mock.calls[0] ?? []
+      expect(activitySql).toContain('INSERT INTO trail_metrics.activities')
+      expect(activitySql).toContain('ON CONFLICT (provider, provider_activity_id) DO UPDATE')
+      expect(activitySql).not.toContain('INSERT INTO trail_metrics.sync_state')
+      expect(activityParams).toEqual([
         JSON.stringify([{
           provider: 'garmin',
           provider_activity_id: 'activity-1',
@@ -142,6 +155,9 @@ describe('/garmin/activities/sync', () => {
           raw_payload: activity.rawPayload,
         }]),
       ])
+      const [statusSql, statusParams] = vi.mocked(query).mock.calls[1] ?? []
+      expect(statusSql).toContain('INSERT INTO trail_metrics.sync_state')
+      expect(statusParams).toEqual(['garmin', 'activities'])
     })
   })
 
@@ -166,7 +182,7 @@ describe('/garmin/activities/sync', () => {
     })
   })
 
-  it('reports database insert failures instead of returning a successful sync', async () => {
+  it('reports sync status failures instead of returning a successful sync', async () => {
     const client = new GarminClient({ apiKey: 'garmin-api-key' })
     vi.spyOn(client, 'fetchActivityRecords').mockResolvedValue([{
       provider: 'garmin',
@@ -180,7 +196,9 @@ describe('/garmin/activities/sync', () => {
       rawPayload: { activityId: 1 },
     }])
     vi.mocked(getGarminClient).mockResolvedValue(client)
-    vi.mocked(query).mockRejectedValue(new Error('database unavailable'))
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rowCount: 1 } as never)
+      .mockRejectedValueOnce(new Error('database unavailable'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await withServer(async (baseUrl) => {
@@ -192,6 +210,10 @@ describe('/garmin/activities/sync', () => {
       await expect(response.json()).resolves.toEqual({
         error: 'Failed to sync Garmin activities.',
       })
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(vi.mocked(query).mock.calls[1]?.[0]).toContain(
+        'INSERT INTO trail_metrics.sync_state',
+      )
     })
   })
 })

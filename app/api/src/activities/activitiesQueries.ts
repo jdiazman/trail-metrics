@@ -40,4 +40,20 @@ export const upsertActivitiesSql = `
     elevation_gain_m = EXCLUDED.elevation_gain_m,
     raw_payload = EXCLUDED.raw_payload,
     fetched_at = now()
+  RETURNING 1
+`
+
+export const updateActivitiesSyncStatusSql = `
+  INSERT INTO trail_metrics.sync_state (
+    provider,
+    resource,
+    last_successful_sync_at
+  )
+  VALUES (
+    $1::trail_metrics.provider_type,
+    $2,
+    now()
+  )
+  ON CONFLICT (provider, resource) DO UPDATE SET
+    last_successful_sync_at = EXCLUDED.last_successful_sync_at
 `
