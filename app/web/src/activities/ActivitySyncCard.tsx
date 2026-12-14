@@ -13,7 +13,13 @@ import Typography from '@mui/material/Typography'
 import { syncActivities } from './ActivitiesApi.ts'
 import { type SyncStatus, statusDetails } from './ActivitiesModel.ts'
 
-export const ActivitySyncCard = () => {
+interface ActivitySyncCardProps {
+  onSyncComplete?: () => void
+}
+
+export const ActivitySyncCard = ({
+  onSyncComplete,
+}: ActivitySyncCardProps) => {
   const [status, setStatus] = useState<SyncStatus>({ kind: 'ready' })
   const details = statusDetails(status)
   const isLoading = status.kind === 'loading'
@@ -29,6 +35,7 @@ export const ActivitySyncCard = () => {
         syncedCount: result.syncedCount,
         completedAt: new Date().toLocaleString(),
       })
+      onSyncComplete?.()
     } catch (error) {
       console.error('Error syncing Garmin activities:', error)
       setStatus({

@@ -1,4 +1,6 @@
 
+export type { ActivitySummary, SyncResult } from './ActivitiesSchema.ts'
+
 export type SyncStatus =
   | { kind: 'ready' }
   | { kind: 'loading' }

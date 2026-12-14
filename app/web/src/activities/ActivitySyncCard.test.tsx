@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { syncActivities } from './ActivitiesApi.ts'
-import type { SyncResult } from './ActivitiesApi.ts'
+import type { SyncResult } from './ActivitiesModel.ts'
 import { ActivitySyncCard } from './ActivitySyncCard.tsx'
 
 vi.mock('./ActivitiesApi.ts', () => ({

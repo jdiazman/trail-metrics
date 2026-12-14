@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { syncActivities } from './ActivitiesApi.ts'
+import {
+  getCurrentWeekActivities,
+  syncActivities,
+} from './ActivitiesApi.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -20,6 +23,47 @@ describe('syncActivities', () => {
     })
     expect(fetchMock).toHaveBeenCalledWith('/api/garmin/activities/sync', {
       method: 'POST',
+    })
+  })
+
+  describe('getCurrentWeekActivities', () => {
+    it('fetches current-week activity summaries without date parameters', async () => {
+      const activity = {
+        provider: 'garmin',
+        providerActivityId: 'activity-1',
+        activityCategory: 'running',
+        sourceActivityType: 'trail_running',
+        startedAt: '2026-12-14T08:30:00.000Z',
+        distanceM: 5000,
+        durationSeconds: 1500,
+        elevationGainM: 25,
+      }
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(JSON.stringify([activity]), {
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      vi.stubGlobal('fetch', fetchMock)
+
+      await expect(getCurrentWeekActivities()).resolves.toEqual([activity])
+      expect(fetchMock).toHaveBeenCalledWith('/api/activities/current-week', {
+        cache: 'no-store',
+      })
+    })
+
+    it('rejects invalid activity summaries', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>().mockResolvedValue(
+          new Response(JSON.stringify([{ provider: 'unknown' }]), {
+            headers: { 'content-type': 'application/json' },
+          }),
+        ),
+      )
+
+      await expect(getCurrentWeekActivities()).rejects.toThrow(
+        'The activity list endpoint returned an invalid response.',
+      )
     })
   })
 
