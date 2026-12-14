@@ -1,16 +1,11 @@
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
 
-interface HeaderProps {
-  apiStatus: 'checking' | 'online' | 'unavailable'
-}
-
-export const Header = ({ apiStatus }: HeaderProps) => (
+export const Header = () => (
   <AppBar position="static" elevation={0}>
     <Toolbar disableGutters sx={{ minHeight: 72 }}>
       <Container
@@ -45,16 +40,6 @@ export const Header = ({ apiStatus }: HeaderProps) => (
             Trail Metrics
           </Typography>
         </Stack>
-        <Chip
-          label={`API ${apiStatus}`}
-          size="small"
-          sx={{
-            borderColor: 'rgba(255, 255, 255, 0.45)',
-            color: 'common.white',
-            textTransform: 'capitalize',
-          }}
-          variant="outlined"
-        />
       </Container>
     </Toolbar>
   </AppBar>

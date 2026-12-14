@@ -1,5 +1,4 @@
 
-import { useEffect, useState } from 'react'
 import Box from '@mui/material/Box'
 import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
@@ -8,39 +7,9 @@ import { ActivitySyncCard } from './activities/ActivitySyncCard.tsx'
 import { Header } from './components/Header.tsx'
 
 function App() {
-  const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'unavailable'>('checking')
-
-  useEffect(() => {
-    const fetchApiStatus = async () => {
-      try {
-        const response = await fetch(`/api/health`)
-        if (!response.ok) {
-          throw new Error(`API health check failed with status ${response.status}.`)
-        }
-
-        const data: unknown = await response.json()
-        if (
-          typeof data !== 'object' ||
-          data === null ||
-          !('status' in data) ||
-          data.status !== 'ok'
-        ) {
-          throw new Error('API health check returned an unexpected response.')
-        }
-
-        setApiStatus('online')
-      } catch (error) {
-        console.error('Error fetching API status:', error)
-        setApiStatus('unavailable')
-      }
-    }
-
-    void fetchApiStatus()
-  }, [])
-
   return (
     <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
-      <Header apiStatus={apiStatus} />
+      <Header />
       <Container component="main" maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
         <Stack spacing={3}>
           <Box>
