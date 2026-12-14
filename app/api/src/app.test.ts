@@ -78,6 +78,8 @@ describe('/activities/current-week', () => {
       }],
     } as never)
     const expectedRange = getCurrentWeekUtcRange()
+    const expectedStart = new Date(expectedRange.start)
+    expectedStart.setUTCMonth(expectedStart.getUTCMonth() - 1)
 
     await withServer(async (baseUrl) => {
       const response = await fetch(`${baseUrl}/activities/current-week`)
@@ -96,7 +98,7 @@ describe('/activities/current-week', () => {
       }])
       expect(query).toHaveBeenCalledWith(
         expect.stringContaining('FROM trail_metrics.activities'),
-        [expectedRange.start, expectedRange.endExclusive],
+        [expectedStart, expectedRange.endExclusive],
       )
       expect(vi.mocked(query).mock.calls[0]?.[0]).toContain(
         'started_at < $2::timestamptz',
