@@ -8,6 +8,11 @@ import {
   upsertActivitiesSql,
 } from './activitiesQueries.ts'
 
+/**
+ * Provided a list of activities, it will upsert the app storage.
+ * @param activities 
+ * @returns 
+ */
 const upsertActivities = async (
   activities: ActivityRecord[],
 ): Promise<number> => {
@@ -29,10 +34,21 @@ const upsertActivities = async (
   return result.rowCount ?? 0
 }
 
+/**
+ * Update method for latest successfull activities fetch
+ */
 export const updateActivitiesSyncStatus = async (): Promise<void> => {
   await query(updateActivitiesSyncStatusSql, ['garmin', 'activities'])
 }
 
+/**
+ * Main controller method for activity synchronization.
+ * Received the app garmin client and the requested data ranges.
+ * Calls garmin api and triggers local storage upsert.
+ * @param garminConfig 
+ * @param dateRange 
+ * @returns 
+ */
 export const syncGarminActivities = async (
   garminConfig: GarminClientConfig,
   dateRange: ActivityDateRange,
