@@ -6,6 +6,7 @@ import axios, {
 } from 'axios'
 import { describe, expect, it } from 'vitest'
 import { GarminClient } from './garminClient.ts'
+import type { GarminActivity } from './garminModel.ts'
 
 describe('GarminClient', () => {
   it('requests a token with the expected URL, headers, and text response type', async () => {
@@ -88,5 +89,74 @@ describe('GarminClient', () => {
     expect(requestConfigs[1]?.headers.get('Authorization')).toBe(
       'Bearer header.payload.signature',
     )
+  })
+
+  it('fetches all activity pages using the Garmin search endpoint', async () => {
+    const requestConfigs: InternalAxiosRequestConfig[] = []
+    const makeActivity = (activityId: number, typeKey: string): GarminActivity => ({
+      activityId,
+      activityName: `${typeKey} activity`,
+      activityType: { typeId: 1, typeKey, parentTypeId: 17 },
+      startTimeLocal: '2026-12-01 10:00:00',
+      startTimeGMT: '2026-12-01 15:00:00',
+      distance: 5000,
+      duration: 1500.25,
+    })
+    const adapter: AxiosAdapter = async (config) => {
+      requestConfigs.push(config)
+      const data = config.url?.endsWith('/token')
+        ? 'header.payload.signature'
+        : Number(config.params?.start) === 0
+          ? [makeActivity(1, 'running'), makeActivity(2, 'swimming')]
+          : [makeActivity(3, 'strength_training')]
+
+      return {
+        data,
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      }
+    }
+    const client = new GarminClient(
+      { apiKey: 'api-key-secret' },
+      axios.create({ adapter }),
+    )
+
+    await client.requestAccessToken()
+    const activities = await client.fetchActivityRecords({
+      startDate: '2026-12-01',
+      endDate: '2026-12-07',
+      limit: 2,
+      excludeChildren: false,
+    })
+
+    expect(activities.map(({ activityCategory }) => activityCategory)).toEqual([
+      'running',
+      'swimming',
+      'strength_training',
+    ])
+    expect(activities[0]).toMatchObject({
+      provider: 'garmin',
+      providerActivityId: '1',
+      sourceActivityType: 'running',
+      startedAt: new Date('2026-12-01T15:00:00Z'),
+      distanceM: 5000,
+      durationSeconds: 1500.25,
+    })
+    const activityRequests = requestConfigs.slice(1)
+    expect(activityRequests.map(({ params }) => params.start)).toEqual([0, 2])
+    expect(activityRequests[0]?.url).toBe(
+      'https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities',
+    )
+    expect(activityRequests[0]?.headers.get('Authorization')).toBe(
+      'Bearer header.payload.signature',
+    )
+    expect(activityRequests[0]?.params).toMatchObject({
+      startDate: '2026-12-01',
+      endDate: '2026-12-07',
+      limit: 2,
+      excludeChildren: false,
+    })
   })
 })

@@ -2,8 +2,12 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import cors from 'cors'
 import helmet from 'helmet'
-import { getGarminClient } from './garmin/garminClient.ts'
 import type { TrailMetricsConfig } from './config/configModel.ts'
+import { getActivityDateRange } from './activities/activityHelpers.ts'
+import {
+  getCurrentWeekActivities,
+  syncGarminActivities,
+} from './activities/activitiesService.ts'
 import { openApiSpec } from './swagger/openapi.ts'
 import swaggerUi from 'swagger-ui-express'
 
@@ -43,12 +47,37 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       service: 'trail-metrics-api',
     })
   })
-  // Test Summary Endpoint
-  app.get('/testSummary', async (_req, res) => {
-    const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
-    const userSummary = await garminClient.getUserSummary()
+  app.get('/activities/current-week', async (_req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      const activities = await getCurrentWeekActivities()
+      res.json(activities)
+    } catch (error) {
+      console.error('Failed to fetch current-week activities:', error)
+      res.status(500).json({ error: 'Failed to fetch current-week activities.' })
+    }
+  })
+  // Sync Garmin activities into the database
+  app.post('/garmin/activities/sync', async (req, res) => {
+    const dateRange = getActivityDateRange(
+      req.query.startDate,
+      req.query.endDate,
+    )
+    if (!dateRange.success) {
+      return res.status(400).json({ error: dateRange.error })
+    }
 
-    res.json(userSummary)
+    try {
+      const syncedCount = await syncGarminActivities(
+        trailMetricsConfig.clients.garmin,
+        dateRange.dateRange,
+      )
+
+      res.json({ status: 'completed', syncedCount })
+    } catch (error) {
+      console.error('Failed to sync Garmin activities:', error)
+      res.status(500).json({ error: 'Failed to sync Garmin activities.' })
+    }
   })
 
   return app

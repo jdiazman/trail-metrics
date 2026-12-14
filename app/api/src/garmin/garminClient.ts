@@ -1,6 +1,13 @@
 import type { AxiosInstance } from "axios"
-import type { GarminClientConfig, GarminTokenResponse } from "./garminModel.ts"
+import type {
+  GarminActivity,
+  GarminClientConfig,
+  GarminFetchActivitiesParams,
+  GarminTokenResponse,
+} from "./garminModel.ts"
 import { GarminApi } from "./garminApi.ts"
+import type { ActivityRecord } from "../activities/activityModel.ts"
+import { mapGarminActivityToRecord } from "./garminActivityMapper.ts"
 
 /**
  * Client for Garmin Connect's Personal API.
@@ -36,6 +43,50 @@ export class GarminClient {
     }
 
     return GarminApi.getUserSummary(this.accessToken, this.httpClient)
+  }
+
+  async fetchActivities(
+    params: GarminFetchActivitiesParams,
+  ): Promise<GarminActivity[]> {
+    if (!this.accessToken) {
+      throw new Error("Garmin client has not been initialized.")
+    }
+
+    const limit = params.limit ?? 99
+    let start = params.start ?? 0
+    if (!Number.isInteger(limit) || limit < 1) {
+      throw new RangeError("Garmin activity page limit must be a positive integer.")
+    }
+    if (!Number.isInteger(start) || start < 0) {
+      throw new RangeError("Garmin activity start offset must be a non-negative integer.")
+    }
+
+    const activities: GarminActivity[] = []
+    while (true) {
+      const page = await GarminApi.fetchActivities(
+        this.accessToken,
+        { ...params, start, limit },
+        this.httpClient,
+      )
+      activities.push(...page)
+      if (page.length < limit) {
+        return activities
+      }
+
+      start += page.length
+    }
+  }
+/*
+ * Retrieves activities from garmin API and maps them to 
+ * internal domain.
+ * @param params 
+ * @returns ActivityRecord[]
+ */
+  async fetchActivityRecords(
+    params: GarminFetchActivitiesParams,
+  ): Promise<ActivityRecord[]> {
+    const activities = await this.fetchActivities(params)
+    return activities.map(mapGarminActivityToRecord)
   }
 }
 

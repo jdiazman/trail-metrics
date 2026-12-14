@@ -15,11 +15,38 @@ export const openApiSpec = {
         },
       },
     },
-    '/testSummary': {
+    '/activities/current-week': {
       get: {
-        summary: 'Get the user summary',
+        summary: 'List activities from the current UTC week',
         responses: {
-          '200': { description: 'User summary returned' },
+          '200': { description: 'Current-week activity summaries returned' },
+          '500': { description: 'Activity query failed' },
+        },
+      },
+    },
+    '/garmin/activities/sync': {
+      post: {
+        summary: 'Fetch and store Garmin activity records',
+        parameters: [
+          {
+            name: 'startDate',
+            in: 'query',
+            required: false,
+            description: 'Inclusive YYYY-MM-DD date; defaults to six days before endDate.',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'endDate',
+            in: 'query',
+            required: false,
+            description: 'Inclusive YYYY-MM-DD date; defaults to today in UTC.',
+            schema: { type: 'string', format: 'date' },
+          },
+        ],
+        responses: {
+          '200': { description: 'Garmin activities synced' },
+          '400': { description: 'Invalid date range' },
+          '500': { description: 'Activity sync failed' },
         },
       },
     },
