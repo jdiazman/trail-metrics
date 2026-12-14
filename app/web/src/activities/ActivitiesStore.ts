@@ -1,0 +1,1 @@
+//Placehoplder for central logic on activities, using mobx for state management.
