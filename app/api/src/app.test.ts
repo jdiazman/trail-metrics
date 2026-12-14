@@ -9,12 +9,16 @@ import {
   TrailMetricsConfig,
 } from './config/configModel.ts'
 import { GarminClient, getGarminClient } from './garmin/garminClient.ts'
+import type { ActivityRecord } from './activities/activityModel.ts'
+import { query } from './services/postgres.ts'
 
 vi.mock('./garmin/garminClient.ts', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('./garmin/garminClient.ts')>()
   return { ...actual, getGarminClient: vi.fn() }
 })
+
+vi.mock('./services/postgres.ts', () => ({ query: vi.fn() }))
 
 const makeConfig = (): TrailMetricsConfig =>
   new TrailMetricsConfig(
@@ -53,10 +57,11 @@ const withServer = async (
 }
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.clearAllMocks()
 })
 
-describe('/testActivities', () => {
+describe('/garmin/activities/sync', () => {
   it('defaults to the last seven days and accepts date overrides', async () => {
     const client = new GarminClient({ apiKey: 'garmin-api-key' })
     const fetchActivityRecords = vi
@@ -70,7 +75,9 @@ describe('/testActivities', () => {
     const defaultStartDate = startDateValue.toISOString().slice(0, 10)
 
     await withServer(async (baseUrl) => {
-      const defaultResponse = await fetch(`${baseUrl}/testActivities`)
+      const defaultResponse = await fetch(`${baseUrl}/garmin/activities/sync`, {
+        method: 'POST',
+      })
       expect(defaultResponse.status).toBe(200)
       expect(fetchActivityRecords).toHaveBeenNthCalledWith(1, {
         startDate: defaultStartDate,
@@ -78,13 +85,63 @@ describe('/testActivities', () => {
       })
 
       const overrideResponse = await fetch(
-        `${baseUrl}/testActivities?startDate=2026-12-01&endDate=2026-12-07`,
+        `${baseUrl}/garmin/activities/sync?startDate=2026-12-01&endDate=2026-12-07`,
+        { method: 'POST' },
       )
       expect(overrideResponse.status).toBe(200)
       expect(fetchActivityRecords).toHaveBeenNthCalledWith(2, {
         startDate: '2026-12-01',
         endDate: '2026-12-07',
       })
+      expect(query).not.toHaveBeenCalled()
+    })
+  })
+
+  it('upserts fetched activities and reports the affected row count', async () => {
+    const activity: ActivityRecord = {
+      provider: 'garmin',
+      providerActivityId: 'activity-1',
+      activityCategory: 'running',
+      sourceActivityType: 'running',
+      startedAt: new Date('2026-12-07T10:00:00.000Z'),
+      distanceM: 5000,
+      durationSeconds: 1500,
+      elevationGainM: 25,
+      rawPayload: { activityId: 1 },
+    }
+    const client = new GarminClient({ apiKey: 'garmin-api-key' })
+    vi.spyOn(client, 'fetchActivityRecords').mockResolvedValue([activity])
+    vi.mocked(getGarminClient).mockResolvedValue(client)
+    vi.mocked(query).mockResolvedValue({ rowCount: 1 } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/garmin/activities/sync?startDate=2026-12-01&endDate=2026-12-07`,
+        { method: 'POST' },
+      )
+
+      expect(response.status).toBe(200)
+      await expect(response.json()).resolves.toEqual({
+        status: 'completed',
+        syncedCount: 1,
+      })
+      expect(query).toHaveBeenCalledTimes(1)
+      const [sql, params] = vi.mocked(query).mock.calls[0] ?? []
+      expect(sql).toContain('INSERT INTO trail_metrics.activities')
+      expect(sql).toContain('ON CONFLICT (provider, provider_activity_id) DO UPDATE')
+      expect(params).toEqual([
+        JSON.stringify([{
+          provider: 'garmin',
+          provider_activity_id: 'activity-1',
+          activity_category: 'running',
+          source_activity_type: 'running',
+          started_at: activity.startedAt,
+          distance_m: 5000,
+          duration_seconds: 1500,
+          elevation_gain_m: 25,
+          raw_payload: activity.rawPayload,
+        }]),
+      ])
     })
   })
 
@@ -95,7 +152,8 @@ describe('/testActivities', () => {
 
     await withServer(async (baseUrl) => {
       const response = await fetch(
-        `${baseUrl}/testActivities?startDate=2026-02-31&endDate=2026-03-01`,
+        `${baseUrl}/garmin/activities/sync?startDate=2026-02-31&endDate=2026-03-01`,
+        { method: 'POST' },
       )
 
       expect(response.status).toBe(400)
@@ -104,6 +162,36 @@ describe('/testActivities', () => {
       })
       expect(getGarminClient).not.toHaveBeenCalled()
       expect(fetchActivityRecords).not.toHaveBeenCalled()
+      expect(query).not.toHaveBeenCalled()
+    })
+  })
+
+  it('reports database insert failures instead of returning a successful sync', async () => {
+    const client = new GarminClient({ apiKey: 'garmin-api-key' })
+    vi.spyOn(client, 'fetchActivityRecords').mockResolvedValue([{
+      provider: 'garmin',
+      providerActivityId: 'activity-1',
+      activityCategory: 'running',
+      sourceActivityType: 'running',
+      startedAt: new Date('2026-12-07T10:00:00.000Z'),
+      distanceM: 5000,
+      durationSeconds: 1500,
+      elevationGainM: 25,
+      rawPayload: { activityId: 1 },
+    }])
+    vi.mocked(getGarminClient).mockResolvedValue(client)
+    vi.mocked(query).mockRejectedValue(new Error('database unavailable'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/garmin/activities/sync`, {
+        method: 'POST',
+      })
+
+      expect(response.status).toBe(500)
+      await expect(response.json()).resolves.toEqual({
+        error: 'Failed to sync Garmin activities.',
+      })
     })
   })
 })

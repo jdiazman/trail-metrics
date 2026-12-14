@@ -15,9 +15,9 @@ export const openApiSpec = {
         },
       },
     },
-    '/testActivities': {
-      get: {
-        summary: 'Fetch Garmin activity records',
+    '/garmin/activities/sync': {
+      post: {
+        summary: 'Fetch and store Garmin activity records',
         parameters: [
           {
             name: 'startDate',
@@ -35,8 +35,9 @@ export const openApiSpec = {
           },
         ],
         responses: {
-          '200': { description: 'Garmin activity records returned' },
+          '200': { description: 'Garmin activities synced' },
           '400': { description: 'Invalid date range' },
+          '500': { description: 'Activity sync failed' },
         },
       },
     },

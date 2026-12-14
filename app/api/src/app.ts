@@ -2,9 +2,9 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import cors from 'cors'
 import helmet from 'helmet'
-import { getGarminClient } from './garmin/garminClient.ts'
 import type { TrailMetricsConfig } from './config/configModel.ts'
 import { getActivityDateRange } from './activities/activityHelpers.ts'
+import { syncGarminActivities } from './activities/activitiesService.ts'
 import { openApiSpec } from './swagger/openapi.ts'
 import swaggerUi from 'swagger-ui-express'
 
@@ -44,8 +44,8 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       service: 'trail-metrics-api',
     })
   })
-  // Test Garmin activity fetch endpoint
-  app.get('/testActivities', async (req, res) => {
+  // Sync Garmin activities into the database
+  app.post('/garmin/activities/sync', async (req, res) => {
     const dateRange = getActivityDateRange(
       req.query.startDate,
       req.query.endDate,
@@ -54,10 +54,17 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       return res.status(400).json({ error: dateRange.error })
     }
 
-    const garminClient = await getGarminClient(trailMetricsConfig.clients.garmin)
-    const activities = await garminClient.fetchActivityRecords(dateRange.dateRange)
+    try {
+      const syncedCount = await syncGarminActivities(
+        trailMetricsConfig.clients.garmin,
+        dateRange.dateRange,
+      )
 
-    res.json(activities)
+      res.json({ status: 'completed', syncedCount })
+    } catch (error) {
+      console.error('Failed to sync Garmin activities:', error)
+      res.status(500).json({ error: 'Failed to sync Garmin activities.' })
+    }
   })
 
   return app
