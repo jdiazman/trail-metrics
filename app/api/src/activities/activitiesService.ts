@@ -51,10 +51,7 @@ export const updateActivitiesSyncStatus = async (): Promise<void> => {
 
 export const getCurrentWeekActivities = async (): Promise<ActivitySummary[]> => {
   const { start, endExclusive } = getCurrentWeekUtcRange()
-  // TODO: Replace this placeholder with the intended testing start date.
-  const testingStart = new Date(start)
-  testingStart.setUTCMonth(testingStart.getUTCMonth() - 1)
-  const result = await query(getCurrentWeekActivitiesSql, [testingStart, endExclusive])
+  const result = await query(getCurrentWeekActivitiesSql, [start, endExclusive])
   const rows: ActivitySummaryQueryRow[] = result.rows
 
   return rows.map(({ startedAt, ...activity }) => ({

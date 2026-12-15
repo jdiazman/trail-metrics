@@ -79,11 +79,6 @@ export class StravaClient {
     this.accessToken = data.access_token
     this.refreshToken = data.refresh_token
     this.expiresAt = data.expires_at
-    //TODO: remove logging, debugging
-    console.info('Strava token refreshed; rotated refresh token kept in memory.')
-    console.log('AT:', this.accessToken)
-    console.log('RT:', this.refreshToken)
-    console.log('Expires at:', this.expiresAt)
   }
 
   }
