@@ -15,7 +15,9 @@
 An open source personal tool to explore, analyze and visualize endurance training data through Garmin API data. Aimed to help out planning and race preparation for endurance athletes.
 
 ## 🚧 Project Status
+
 TrailMetrics is an early-stage, single-user prototype. The current MVP includes:
+
 - A user-triggered Garmin activity sync API that stores activities in PostgreSQL.
 - Activity upserts and persisted sync status.
 - A React dashboard for triggering syncs and browsing activity summaries.
@@ -24,24 +26,29 @@ TrailMetrics is an early-stage, single-user prototype. The current MVP includes:
 Goals, training analytics, and automated/background syncing are not implemented yet.
 
 ## ✔️ Next Steps
+
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
 - Add goal tracking and training analytics.
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
 
 ## 🎯 Goals
+
 - Analyze key training metrics
 - Generate training reports
 - Provide a clear, continuous view of athlete development and training lods to help in planning.
 - Traning load goals and achievements
 
 ## 🧠 Architecture
+
 - Backend: Node.js + Express + TypeScript
   - TypeScript Strava API Client (Module)
   - TypeScript Garmin API Client (Module)
 - Frontend: React + TypeScript + Vite
 
 ## Getting Started
+
 Use the following commands to set up the project locally:
+
 ```bash
 # Clone the repository
 git clone https://github.com/trailmetrics/trailmetrics.git
@@ -56,7 +63,9 @@ npm install
 ```
 
 ## 🤝 Contributing
+
 The project is under construction, but suggestions and ideas are welcome.
 
 ## 📄 License
+
 To be added later.
