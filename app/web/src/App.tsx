@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { GoalsCard } from './goals/GoalsCard.tsx'
 import { ActivityWeekCard } from './activities/ActivityWeekCard.tsx'
 import { ActivitySyncCard } from './activities/ActivitySyncCard.tsx'
 import { Header } from './components/Header.tsx'
@@ -24,9 +25,18 @@ function App() {
               An overview of your training activity.
             </Typography>
           </Box>
-          <ActivitySyncCard
-            onSyncComplete={() => setActivityReloadKey((key) => key + 1)}
-          />
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 3,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+            }}
+          >
+            <ActivitySyncCard
+              onSyncComplete={() => setActivityReloadKey((key) => key + 1)}
+            />
+            <GoalsCard />
+          </Box>
           <ActivityWeekCard reloadKey={activityReloadKey} />
         </Stack>
       </Container>
