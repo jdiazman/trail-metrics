@@ -179,10 +179,18 @@ describe('/goals', () => {
         method: 'DELETE',
       })
       expect(missingResponse.status).toBe(404)
-      const invalidResponse = await fetch(`${baseUrl}/goals/`, {
+      const invalidIdResponse = await fetch(`${baseUrl}/goals/0`, {
         method: 'DELETE',
       })
-      expect(invalidResponse.status).toBe(404)
+      expect(invalidIdResponse.status).toBe(400)
+      await expect(invalidIdResponse.json()).resolves.toEqual({
+        error: 'Goal id must be a positive integer.',
+      })
+
+      const missingRouteResponse = await fetch(`${baseUrl}/goals/`, {
+        method: 'DELETE',
+      })
+      expect(missingRouteResponse.status).toBe(404)
     })
   })
 })
