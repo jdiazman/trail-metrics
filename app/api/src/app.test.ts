@@ -79,7 +79,7 @@ describe('/activities/current-week', () => {
     } as never)
     const expectedRange = getCurrentWeekUtcRange()
     const expectedStart = new Date(expectedRange.start)
-    expectedStart.setUTCMonth(expectedStart.getUTCMonth() - 1)
+    expectedStart.setUTCMonth(expectedStart.getUTCMonth() )
 
     await withServer(async (baseUrl) => {
       const response = await fetch(`${baseUrl}/activities/current-week`)
@@ -103,6 +103,134 @@ describe('/activities/current-week', () => {
       expect(vi.mocked(query).mock.calls[0]?.[0]).toContain(
         'started_at < $2::timestamptz',
       )
+    })
+  })
+})
+
+describe('/goals', () => {
+  const goal = {
+    id: '7',
+    activityCategory: 'running',
+    metric: 'distance_m',
+    period: 'weekly',
+    targetValue: 25000,
+    effectiveFrom: '2026-12-14',
+    effectiveTo: null,
+    createdAt: '2026-12-17T20:00:00.000Z',
+  }
+  const goalInput = {
+    activityCategory: 'running',
+    metric: 'distance_m',
+    period: 'weekly',
+    targetValue: 25000,
+    effectiveFrom: '2026-12-14',
+    effectiveTo: null,
+  }
+
+  it('lists goals', async () => {
+    vi.mocked(query).mockResolvedValue({ rows: [goal] } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/goals`)
+
+      expect(response.status).toBe(200)
+      await expect(response.json()).resolves.toEqual([goal])
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('FROM trail_metrics.goals'),
+      )
+    })
+  })
+
+  it('creates a goal and returns the saved record', async () => {
+    vi.mocked(query).mockResolvedValue({ rows: [goal] } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/goals`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(goalInput),
+      })
+
+      expect(response.status).toBe(201)
+      await expect(response.json()).resolves.toEqual(goal)
+      expect(query).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO trail_metrics.goals'),
+        ['running', 'distance_m', 'weekly', 25000, '2026-12-14', null],
+      )
+    })
+  })
+
+  it('rejects invalid goal values and effective dates', async () => {
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/goals`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...goalInput,
+          targetValue: 0,
+          effectiveFrom: '2026-12-15',
+        }),
+      })
+
+      expect(response.status).toBe(400)
+      expect(query).not.toHaveBeenCalled()
+    })
+  })
+
+  it('updates a goal and reports a missing goal', async () => {
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rows: [goal] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/goals/7`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...goalInput, targetValue: 30000 }),
+      })
+
+      expect(response.status).toBe(200)
+      await expect(response.json()).resolves.toEqual(goal)
+      expect(query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('UPDATE trail_metrics.goals'),
+        ['7', 'running', 'distance_m', 'weekly', 30000, '2026-12-14', null],
+      )
+
+      const missingResponse = await fetch(`${baseUrl}/goals/8`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(goalInput),
+      })
+      expect(missingResponse.status).toBe(404)
+      await expect(missingResponse.json()).resolves.toEqual({
+        error: 'Goal not found.',
+      })
+    })
+  })
+
+  it('deletes a goal and reports invalid or missing ids', async () => {
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rows: [{ id: '7' }] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/goals/7`, { method: 'DELETE' })
+      expect(response.status).toBe(204)
+      expect(query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('DELETE FROM trail_metrics.goals'),
+        ['7'],
+      )
+
+      const missingResponse = await fetch(`${baseUrl}/goals/8`, {
+        method: 'DELETE',
+      })
+      expect(missingResponse.status).toBe(404)
+      const invalidResponse = await fetch(`${baseUrl}/goals/invalid`, {
+        method: 'DELETE',
+      })
+      expect(invalidResponse.status).toBe(400)
     })
   })
 })

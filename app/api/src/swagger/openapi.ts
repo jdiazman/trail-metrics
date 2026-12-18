@@ -22,6 +22,57 @@ export const openApiSpec = {
           '200': { description: 'Current-week activity summaries returned' },
           '500': { description: 'Activity query failed' },
         },
+        '/goals': {
+          get: {
+            summary: 'List training goals',
+            responses: {
+              '200': { description: 'Goals returned' },
+              '500': { description: 'Goal query failed' },
+            },
+          },
+          post: {
+            summary: 'Create a training goal',
+            responses: {
+              '201': { description: 'Goal created' },
+              '400': { description: 'Invalid goal' },
+              '409': { description: 'Goal version already exists' },
+              '500': { description: 'Goal creation failed' },
+            },
+          },
+        },
+        '/goals/{id}': {
+          put: {
+            summary: 'Update a training goal',
+            parameters: [{
+              name: 'id',
+              in: 'path',
+              required: true,
+              schema: { type: 'integer' },
+            }],
+            responses: {
+              '200': { description: 'Goal updated' },
+              '400': { description: 'Invalid goal or id' },
+              '404': { description: 'Goal not found' },
+              '409': { description: 'Goal version already exists' },
+              '500': { description: 'Goal update failed' },
+            },
+          },
+          delete: {
+            summary: 'Delete a training goal',
+            parameters: [{
+              name: 'id',
+              in: 'path',
+              required: true,
+              schema: { type: 'integer' },
+            }],
+            responses: {
+              '204': { description: 'Goal deleted' },
+              '400': { description: 'Invalid goal id' },
+              '404': { description: 'Goal not found' },
+              '500': { description: 'Goal deletion failed' },
+            },
+          },
+        },
       },
     },
     '/garmin/activities/sync': {
