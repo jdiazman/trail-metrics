@@ -8,15 +8,9 @@ import {
   getCurrentWeekActivities,
   syncGarminActivities,
 } from './activities/activitiesService.ts'
-import {GoalInputSchema, parseGoalId} from './goals/goalSchema.ts'
-import {
-  createGoalSql,
-  deleteGoalSql,
-  listGoalsSql,
-  updateGoalSql,
-} from './goals/goalsQueries.ts'
+import goalsRouter from './goals/goalRoutes.ts'
 import { openApiSpec } from './swagger/openapi.ts'
-import { query } from './services/postgres.ts'
+
 import swaggerUi from 'swagger-ui-express'
 
 export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
@@ -55,7 +49,14 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
       service: 'trail-metrics-api',
     })
   })
-  app.get('/activities/current-week', async (_req, res) => {
+
+  // Activities Router
+  //app.use('/activities', activitiesRouter)
+
+  // Goals Router
+  app.use('/goals', goalsRouter)
+
+app.get('/activities/current-week', async (_req, res) => {
     res.set('Cache-Control', 'no-store')
     try {
       const activities = await getCurrentWeekActivities()
@@ -63,100 +64,6 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
     } catch (error) {
       console.error('Failed to fetch current-week activities:', error)
       res.status(500).json({ error: 'Failed to fetch current-week activities.' })
-    }
-  })
-  app.get('/goals', async (_req, res) => {
-    try {
-      const result = await query(listGoalsSql)
-      res.json(result.rows)
-    } catch (error) {
-      console.error('Failed to fetch goals:', error)
-      res.status(500).json({ error: 'Failed to fetch goals.' })
-    }
-  })
-  app.post('/goals', async (req, res) => {
-    const goal = GoalInputSchema.safeParse(req.body)
-    if (!goal.success) {
-      return res.status(400).json({
-        error: goal.error.issues.map((issue) => issue.message).join(' '),
-      })
-    }
-
-    try {
-      const { activityCategory, metric, period, targetValue, effectiveFrom, effectiveTo } =
-        goal.data
-      const result = await query(createGoalSql, [
-        activityCategory,
-        metric,
-        period,
-        targetValue,
-        effectiveFrom,
-        effectiveTo,
-      ])
-      res.status(201).json(result.rows[0])
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        return res.status(409).json({
-          error: 'A goal already exists for this category, metric, period, and start date.',
-        })
-      }
-      console.error('Failed to create goal:', error)
-      res.status(500).json({ error: 'Failed to create goal.' })
-    }
-  })
-  app.put('/goals/:id', async (req, res) => {
-    const id = parseGoalId(req.params.id)
-    if (id === null) {
-      return res.status(400).json({ error: 'Goal id must be a positive integer.' })
-    }
-    const goal = GoalInputSchema.safeParse(req.body)
-    if (!goal.success) {
-      return res.status(400).json({
-        error: goal.error.issues.map((issue) => issue.message).join(' '),
-      })
-    }
-
-    try {
-      const { activityCategory, metric, period, targetValue, effectiveFrom, effectiveTo } =
-        goal.data
-      const result = await query(updateGoalSql, [
-        id,
-        activityCategory,
-        metric,
-        period,
-        targetValue,
-        effectiveFrom,
-        effectiveTo,
-      ])
-      if (!result.rows[0]) {
-        return res.status(404).json({ error: 'Goal not found.' })
-      }
-      res.json(result.rows[0])
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        return res.status(409).json({
-          error: 'A goal already exists for this category, metric, period, and start date.',
-        })
-      }
-      console.error('Failed to update goal:', error)
-      res.status(500).json({ error: 'Failed to update goal.' })
-    }
-  })
-  app.delete('/goals/:id', async (req, res) => {
-    const id = parseGoalId(req.params.id)
-    if (id === null) {
-      return res.status(400).json({ error: 'Goal id must be a positive integer.' })
-    }
-
-    try {
-      const result = await query(deleteGoalSql, [id])
-      if (!result.rows[0]) {
-        return res.status(404).json({ error: 'Goal not found.' })
-      }
-      res.status(204).end()
-    } catch (error) {
-      console.error('Failed to delete goal:', error)
-      res.status(500).json({ error: 'Failed to delete goal.' })
     }
   })
   // Sync Garmin activities into the database
@@ -184,9 +91,3 @@ export const createApp = (trailMetricsConfig: TrailMetricsConfig) => {
 
   return app
 }
-
-const isUniqueViolation = (error: unknown): error is { code: string } =>
-  typeof error === 'object'
-  && error !== null
-  && 'code' in error
-  && error.code === '23505'
