@@ -5,7 +5,7 @@ import {
 import type { ActivitySummary, SyncResult } from './ActivitiesModel.ts'
 
 export const syncActivities = async (): Promise<SyncResult> => {
-  const response = await fetch('/api/garmin/activities/sync', {
+  const response = await fetch('/api/activities/sync/garmin', {
     method: 'POST',
   })
   if (!response.ok) {

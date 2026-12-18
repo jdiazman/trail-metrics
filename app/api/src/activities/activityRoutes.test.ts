@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp } from './app.ts'
+import { createApp } from '../app.ts'
 import {
   ClientsConfig,
   DatabaseConfig,
@@ -7,19 +7,19 @@ import {
   ServerConfig,
   StravaConfig,
   TrailMetricsConfig,
-} from './config/configModel.ts'
-import { GarminClient, getGarminClient } from './garmin/garminClient.ts'
-import type { ActivityRecord } from './activities/activityModel.ts'
-import { getCurrentWeekUtcRange } from './activities/activityHelpers.ts'
-import { query } from './services/postgres.ts'
+} from '../config/configModel.ts'
+import { GarminClient, getGarminClient } from '../garmin/garminClient.ts'
+import type { ActivityRecord } from '../activities/activityModel.ts'
+import { getCurrentWeekUtcRange } from '../activities/activityHelpers.ts'
+import { query } from '../services/postgres.ts'
 
-vi.mock('./garmin/garminClient.ts', async (importOriginal) => {
+vi.mock('../garmin/garminClient.ts', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('./garmin/garminClient.ts')>()
+    await importOriginal<typeof import('../garmin/garminClient.ts')>()
   return { ...actual, getGarminClient: vi.fn() }
 })
 
-vi.mock('./services/postgres.ts', () => ({ query: vi.fn() }))
+vi.mock('../services/postgres.ts', () => ({ query: vi.fn() }))
 
 const makeConfig = (): TrailMetricsConfig =>
   new TrailMetricsConfig(
@@ -107,135 +107,7 @@ describe('/activities/current-week', () => {
   })
 })
 
-describe('/goals', () => {
-  const goal = {
-    id: '7',
-    activityCategory: 'running',
-    metric: 'distance_m',
-    period: 'weekly',
-    targetValue: 25000,
-    effectiveFrom: '2026-12-14',
-    effectiveTo: null,
-    createdAt: '2026-12-17T20:00:00.000Z',
-  }
-  const goalInput = {
-    activityCategory: 'running',
-    metric: 'distance_m',
-    period: 'weekly',
-    targetValue: 25000,
-    effectiveFrom: '2026-12-14',
-    effectiveTo: null,
-  }
-
-  it('lists goals', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [goal] } as never)
-
-    await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/goals`)
-
-      expect(response.status).toBe(200)
-      await expect(response.json()).resolves.toEqual([goal])
-      expect(query).toHaveBeenCalledWith(
-        expect.stringContaining('FROM trail_metrics.goals'),
-      )
-    })
-  })
-
-  it('creates a goal and returns the saved record', async () => {
-    vi.mocked(query).mockResolvedValue({ rows: [goal] } as never)
-
-    await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/goals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(goalInput),
-      })
-
-      expect(response.status).toBe(201)
-      await expect(response.json()).resolves.toEqual(goal)
-      expect(query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO trail_metrics.goals'),
-        ['running', 'distance_m', 'weekly', 25000, '2026-12-14', null],
-      )
-    })
-  })
-
-  it('rejects invalid goal values and effective dates', async () => {
-    await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/goals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...goalInput,
-          targetValue: 0,
-          effectiveFrom: '2026-12-15',
-        }),
-      })
-
-      expect(response.status).toBe(400)
-      expect(query).not.toHaveBeenCalled()
-    })
-  })
-
-  it('updates a goal and reports a missing goal', async () => {
-    vi.mocked(query)
-      .mockResolvedValueOnce({ rows: [goal] } as never)
-      .mockResolvedValueOnce({ rows: [] } as never)
-
-    await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/goals/7`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...goalInput, targetValue: 30000 }),
-      })
-
-      expect(response.status).toBe(200)
-      await expect(response.json()).resolves.toEqual(goal)
-      expect(query).toHaveBeenNthCalledWith(
-        1,
-        expect.stringContaining('UPDATE trail_metrics.goals'),
-        ['7', 'running', 'distance_m', 'weekly', 30000, '2026-12-14', null],
-      )
-
-      const missingResponse = await fetch(`${baseUrl}/goals/8`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(goalInput),
-      })
-      expect(missingResponse.status).toBe(404)
-      await expect(missingResponse.json()).resolves.toEqual({
-        error: 'Goal not found.',
-      })
-    })
-  })
-
-  it('deletes a goal and reports invalid or missing ids', async () => {
-    vi.mocked(query)
-      .mockResolvedValueOnce({ rows: [{ id: '7' }] } as never)
-      .mockResolvedValueOnce({ rows: [] } as never)
-
-    await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/goals/7`, { method: 'DELETE' })
-      expect(response.status).toBe(204)
-      expect(query).toHaveBeenNthCalledWith(
-        1,
-        expect.stringContaining('DELETE FROM trail_metrics.goals'),
-        ['7'],
-      )
-
-      const missingResponse = await fetch(`${baseUrl}/goals/8`, {
-        method: 'DELETE',
-      })
-      expect(missingResponse.status).toBe(404)
-      const invalidResponse = await fetch(`${baseUrl}/goals/invalid`, {
-        method: 'DELETE',
-      })
-      expect(invalidResponse.status).toBe(400)
-    })
-  })
-})
-
-describe('/garmin/activities/sync', () => {
+describe('/activities/sync/garmin', () => {
   it('defaults to the last seven days and accepts date overrides', async () => {
     const client = new GarminClient({ apiKey: 'garmin-api-key' })
     const fetchActivityRecords = vi
@@ -249,7 +121,7 @@ describe('/garmin/activities/sync', () => {
     const defaultStartDate = startDateValue.toISOString().slice(0, 10)
 
     await withServer(async (baseUrl) => {
-      const defaultResponse = await fetch(`${baseUrl}/garmin/activities/sync`, {
+      const defaultResponse = await fetch(`${baseUrl}/activities/sync/garmin`, {
         method: 'POST',
       })
       expect(defaultResponse.status).toBe(200)
@@ -259,7 +131,7 @@ describe('/garmin/activities/sync', () => {
       })
 
       const overrideResponse = await fetch(
-        `${baseUrl}/garmin/activities/sync?startDate=2026-12-01&endDate=2026-12-07`,
+        `${baseUrl}/activities/sync/garmin?startDate=2026-12-01&endDate=2026-12-07`,
         { method: 'POST' },
       )
       expect(overrideResponse.status).toBe(200)
@@ -302,7 +174,7 @@ describe('/garmin/activities/sync', () => {
 
     await withServer(async (baseUrl) => {
       const response = await fetch(
-        `${baseUrl}/garmin/activities/sync?startDate=2026-12-01&endDate=2026-12-07`,
+        `${baseUrl}/activities/sync/garmin?startDate=2026-12-01&endDate=2026-12-07`,
         { method: 'POST' },
       )
 
@@ -342,7 +214,7 @@ describe('/garmin/activities/sync', () => {
 
     await withServer(async (baseUrl) => {
       const response = await fetch(
-        `${baseUrl}/garmin/activities/sync?startDate=2026-02-31&endDate=2026-03-01`,
+        `${baseUrl}/activities/sync/garmin?startDate=2026-02-31&endDate=2026-03-01`,
         { method: 'POST' },
       )
 
@@ -376,7 +248,7 @@ describe('/garmin/activities/sync', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await withServer(async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/garmin/activities/sync`, {
+      const response = await fetch(`${baseUrl}/activities/sync/garmin`, {
         method: 'POST',
       })
 

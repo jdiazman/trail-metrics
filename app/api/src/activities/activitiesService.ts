@@ -68,7 +68,7 @@ export const getCurrentWeekActivities = async (): Promise<ActivitySummary[]> => 
  * @param dateRange 
  * @returns 
  */
-export const syncGarminActivities = async (
+export const syncActivitiesFromGarmin = async (
   garminConfig: GarminClientConfig,
   dateRange: ActivityDateRange,
 ): Promise<number> => {
