@@ -20,15 +20,16 @@ TrailMetrics is an early-stage, single-user prototype. The current MVP includes:
 
 - A user-triggered Garmin activity sync API that stores activities in PostgreSQL.
 - Activity upserts and persisted sync status.
-- A React dashboard for triggering syncs and browsing activity summaries.
+- A React dashboard for triggering syncs, browsing activity summaries and setting current goals.
 - API and frontend tests.
 
-Goals, training analytics, and automated/background syncing are not implemented yet.
+Goals vs current training analytics and automated/background syncing are not implemented yet.
 
 ## ✔️ Next Steps
 
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
-- Add goal tracking and training analytics.
+- Add goal tracking against training analytics.
+- Create main router and separate route handling into business domain folders in backend
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
 
 ## 🎯 Goals
@@ -36,7 +37,7 @@ Goals, training analytics, and automated/background syncing are not implemented 
 - Analyze key training metrics
 - Generate training reports
 - Provide a clear, continuous view of athlete development and training lods to help in planning.
-- Traning load goals and achievements
+- Traning load goals vs achievements
 
 ## 🧠 Architecture
 
