@@ -88,8 +88,6 @@ export const GoalsCard = () => {
 
   useEffect(() => {
     let active = true
-    setIsLoading(true)
-    setLoadError(null)
     void getGoals()
       .then((loadedGoals) => {
         if (active) setGoals(loadedGoals)
@@ -110,6 +108,12 @@ export const GoalsCard = () => {
     }
   }, [reloadKey])
 
+  const reloadGoals = () => {
+    setIsLoading(true)
+    setLoadError(null)
+    setReloadKey((key) => key + 1)
+  }
+
   const changeDraft = (field: keyof GoalDraft, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }))
   }
@@ -128,7 +132,7 @@ export const GoalsCard = () => {
       }
       setDraft(emptyDraft())
       setEditingId(null)
-      setReloadKey((key) => key + 1)
+      reloadGoals()
     } catch (error) {
       console.error('Error saving goal:', error)
       setActionError(
@@ -161,7 +165,7 @@ export const GoalsCard = () => {
         setEditingId(null)
         setDraft(emptyDraft())
       }
-      setReloadKey((key) => key + 1)
+      reloadGoals()
     } catch (error) {
       console.error('Error deleting goal:', error)
       setActionError(
@@ -204,7 +208,7 @@ export const GoalsCard = () => {
             <IconButton
               aria-label="Reload goals"
               disabled={isLoading}
-              onClick={() => setReloadKey((key) => key + 1)}
+              onClick={reloadGoals}
               title="Reload goals"
             >
               <RefreshRounded />
@@ -258,11 +262,11 @@ export const GoalsCard = () => {
                 </TextField>
                 <TextField
                   fullWidth
-                  inputProps={{ min: '0.01', step: '0.01' }}
                   label="Target value"
                   onChange={(event) => changeDraft('targetValue', event.target.value)}
                   required
                   size="small"
+                  slotProps={{ htmlInput: { min: '0.01', step: '0.01' } }}
                   type="number"
                   value={draft.targetValue}
                 />

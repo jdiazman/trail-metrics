@@ -39,7 +39,7 @@ describe('GoalsCard', () => {
 
     expect(await screen.findByText('Running · 25 km weekly')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Edit Running goal' }))
-    fireEvent.change(screen.getByLabelText('Target value'), {
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Target value' }), {
       target: { value: '30000' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Save goal' }))
