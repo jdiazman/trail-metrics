@@ -21,7 +21,7 @@ describe('syncActivities', () => {
       status: 'completed',
       syncedCount: 2,
     })
-    expect(fetchMock).toHaveBeenCalledWith('/api/garmin/activities/sync', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/activities/sync/garmin', {
       method: 'POST',
     })
   })
