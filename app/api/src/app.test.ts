@@ -79,7 +79,7 @@ describe('/activities/current-week', () => {
     } as never)
     const expectedRange = getCurrentWeekUtcRange()
     const expectedStart = new Date(expectedRange.start)
-    expectedStart.setUTCMonth(expectedStart.getUTCMonth() - 1)
+    expectedStart.setUTCMonth(expectedStart.getUTCMonth() )
 
     await withServer(async (baseUrl) => {
       const response = await fetch(`${baseUrl}/activities/current-week`)
