@@ -29,7 +29,6 @@ Goals vs current training analytics and automated/background syncing are not imp
 
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
 - Add goal tracking against training analytics.
-- Create main router and separate route handling into business domain folders in backend
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
 
 ## 🎯 Goals
