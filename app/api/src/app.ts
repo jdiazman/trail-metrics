@@ -8,7 +8,7 @@ import {
   getCurrentWeekActivities,
   syncGarminActivities,
 } from './activities/activitiesService.ts'
-import { GoalInputSchema, parseGoalId } from './goals/goalModel.ts'
+import {GoalInputSchema, parseGoalId} from './goals/goalSchema.ts'
 import {
   createGoalSql,
   deleteGoalSql,
