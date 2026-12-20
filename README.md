@@ -30,6 +30,7 @@ Goals vs current training analytics and automated/background syncing are not imp
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
 - Add goal tracking against training analytics.
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
+- Minimun AI setup: Ollama + Qwen for training analysis
 
 ## 🎯 Goals
 
