@@ -47,6 +47,20 @@ describe('mapGarminActivityToRecord', () => {
     expect(record.sourceActivityType).toBe('new_garmin_sport')
   })
 
+  it.each(['trail_running', 'Trail-Running', 'trailRunning', 'run'])(
+    'classifies Garmin run type %s as running and retains the original type key',
+    (typeKey) => {
+      const record = mapGarminActivityToRecord(
+        makeActivity({
+          activityType: { typeId: 2, typeKey },
+        }),
+      )
+
+      expect(record.activityCategory).toBe('running')
+      expect(record.sourceActivityType).toBe(typeKey)
+    },
+  )
+
   it('rejects invalid Garmin GMT timestamps', () => {
     expect(() =>
       mapGarminActivityToRecord(makeActivity({ startTimeGMT: 'not-a-date' })),
