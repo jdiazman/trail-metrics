@@ -8,6 +8,7 @@ import debuggerMiddleware from './middleware/debugger.ts'
 import rateLimiter from './middleware/rateLimiter.ts'
 import helmet from './middleware/helmet.ts'
 import goalsRouter from './goals/goalRoutes.ts'
+import ollamaRouter from './ai/ollamaRoutes.ts'
 
 
 export const createApp = () => {
@@ -41,6 +42,8 @@ export const createApp = () => {
   app.use('/activities', activitiesRouter)
   // Goals Router
   app.use('/goals', goalsRouter)
+  // Training AI
+  app.use('/ai', ollamaRouter)
 
   return app
 }
