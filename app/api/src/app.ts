@@ -3,14 +3,16 @@ import cors from 'cors'
 import { openApiSpec } from './swagger/openapi.ts'
 import swaggerUi from 'swagger-ui-express'
 
-import activitiesRouter from './activities/activityRoutes.ts'
+import { createActivitiesRouter } from './activities/activityRoutes.ts'
 import debuggerMiddleware from './middleware/debugger.ts'
 import rateLimiter from './middleware/rateLimiter.ts'
 import helmet from './middleware/helmet.ts'
 import goalsRouter from './goals/goalRoutes.ts'
+import ollamaRouter from './ai/ollamaRoutes.ts'
+import type { TrailMetricsConfig } from './config/configModel.ts'
 
 
-export const createApp = () => {
+export const createApp = (config?: TrailMetricsConfig) => {
   const app = express()
   // Security Mware
   app.use(helmet)
@@ -38,9 +40,14 @@ export const createApp = () => {
 
   // -- Domain Routers
   // Activities Router
-  app.use('/activities', activitiesRouter)
+  app.use(
+    '/activities',
+    createActivitiesRouter(config?.clients.garmin),
+  )
   // Goals Router
   app.use('/goals', goalsRouter)
+  // Training AI
+  app.use('/ai', ollamaRouter)
 
   return app
 }

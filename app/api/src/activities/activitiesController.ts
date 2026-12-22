@@ -1,4 +1,5 @@
 import { getConfig } from "../config/config.ts"
+import type { GarminConfig } from "../config/configModel.ts"
 import {
   getCurrentWeekActivities,
   syncActivitiesFromGarmin,
@@ -43,6 +44,7 @@ export async function syncGarminActivities(
   req: Request,
   res: Response,
   _next: NextFunction,
+  garminConfig?: GarminConfig,
 ) {
   const dateRange = getActivityDateRange(
     req.query.startDate,
@@ -51,10 +53,9 @@ export async function syncGarminActivities(
   if (!dateRange.success) {
     return res.status(400).json({ error: dateRange.error })
   }
-  const trailMetricsConfig = await getConfig()
   try {
     const syncedCount = await syncActivitiesFromGarmin(
-      trailMetricsConfig.clients.garmin,
+      garminConfig ?? getConfig().clients.garmin,
       dateRange.dateRange,
     )
 
