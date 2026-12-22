@@ -18,7 +18,7 @@ import { getAITrainerAnalysis } from "./AITrainerApi.ts"
 
 type AITrainerAnalysis =
   | { kind: "loading" }
-  | { kind: "loaded"; analisys: AITrainerAnalysys }
+  | { kind: "loaded"; analysis: AITrainerAnalysys }
   | { kind: "error"; message: string }
 
 type AnalysisChipColor = "default" | "error" | "info" | "success" | "warning"
@@ -128,18 +128,18 @@ export const AITrainerAnalysysCard = ({ reloadKey }: ActivityWeekCardProps) => {
     let active = true
 
     void getAITrainerAnalysis()
-      .then((analisys) => {
-        if (active) setState({ kind: "loaded", analisys })
+      .then((analysis) => {
+        if (active) setState({ kind: "loaded", analysis })
       })
       .catch((error: unknown) => {
-        console.error("Error fetching trainer analisys:", error)
+        console.error("Error fetching trainer analysis:", error)
         if (active) {
           setState({
             kind: "error",
             message:
               error instanceof Error
                 ? error.message
-                : "Unexpected trainer analisys error.",
+                : "Unexpected trainer analysis error.",
           })
         }
       })
@@ -204,8 +204,8 @@ export const AITrainerAnalysysCard = ({ reloadKey }: ActivityWeekCardProps) => {
             <Alert severity="error">{state.message}</Alert>
           )}
 
-          {state.kind === "loaded" && state.analisys && (
-            <AITrainerSummary analisys={state.analisys} />
+          {state.kind === "loaded" && state.analysis && (
+            <AITrainerSummary analysis={state.analysis} />
           )}
         </Stack>
       </CardContent>
@@ -214,10 +214,10 @@ export const AITrainerAnalysysCard = ({ reloadKey }: ActivityWeekCardProps) => {
 }
 
 interface AITrainerSummaryProps {
-  analisys: AITrainerAnalysys
+  analysis: AITrainerAnalysys
 }
 
-export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
+export const AITrainerSummary = ({ analysis }: AITrainerSummaryProps) => {
   return (
     <Stack spacing={2.5}>
       <Box
@@ -232,8 +232,8 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
       >
         <QuickGlanceCard title="Status">
           <Chip
-            color={statusColors[analisys.status]}
-            label={formatLabel(analisys.status)}
+            color={statusColors[analysis.status]}
+            label={formatLabel(analysis.status)}
             sx={{ alignSelf: "flex-start", fontWeight: 600 }}
           />
         </QuickGlanceCard>
@@ -241,16 +241,16 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
         <QuickGlanceCard title="Weekly progress">
           <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap" }}>
             <Chip
-              label={`Distance · ${formatProgress(analisys.progress.distance)}`}
+              label={`Distance · ${formatProgress(analysis.progress.distance)}`}
               size="small"
             />
             <Chip
-              label={`Elevation · ${formatProgress(analisys.progress.elevation)}`}
+              label={`Elevation · ${formatProgress(analysis.progress.elevation)}`}
               size="small"
         
             />
             <Chip
-              label={`Activities · ${analisys.progress.activities ?? "None"}`}
+              label={`Activities · ${analysis.progress.activities ?? "None"}`}
               size="small"
             />
           </Stack>
@@ -258,8 +258,8 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
 
         <QuickGlanceCard title="Confidence">
           <Chip
-            color={confidenceColors[analisys.confidence]}
-            label={formatLabel(analisys.confidence)}
+            color={confidenceColors[analysis.confidence]}
+            label={formatLabel(analysis.confidence)}
             sx={{ alignSelf: "flex-start", fontWeight: 600 }}
           />
         </QuickGlanceCard>
@@ -278,11 +278,11 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
           Summary
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }} variant="body1">
-          {analisys.summary}
+          {analysis.summary}
         </Typography>
       </Paper>
 
-      {analisys.recommendations.length > 0 && (
+      {analysis.recommendations.length > 0 && (
         <Paper
           component="section"
           variant="outlined"
@@ -296,7 +296,7 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
             spacing={1}
             sx={{ listStyle: "disc", mb: 0, mt: 1, pl: 2.5 }}
           >
-            {analisys.recommendations.map((recommendation, index) => (
+            {analysis.recommendations.map((recommendation, index) => (
               <Box component="li" key={`${recommendation}-${index}`}>
                 <Typography variant="body2">{recommendation}</Typography>
               </Box>
@@ -315,8 +315,8 @@ export const AITrainerSummary = ({ analisys }: AITrainerSummaryProps) => {
           },
         }}
       >
-        <InsightList items={analisys.strengths} kind="strength" title="Strengths" />
-        <InsightList items={analisys.weaknesses} kind="weakness" title="Weaknesses" />
+        <InsightList items={analysis.strengths} kind="strength" title="Strengths" />
+        <InsightList items={analysis.weaknesses} kind="weakness" title="Weaknesses" />
       </Box>
     </Stack>
   )
