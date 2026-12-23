@@ -11,6 +11,23 @@ const categoryByGarminType: Readonly<Record<string, ActivityCategory>> = {
   walking: 'walking',
 }
 
+const normalizeGarminTypeKey = (typeKey: string): string =>
+  typeKey
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[\s-]+/g, '_')
+    .toLowerCase()
+
+const getActivityCategory = (typeKey: string): ActivityCategory => {
+  const normalizedTypeKey = normalizeGarminTypeKey(typeKey)
+  const knownCategory = categoryByGarminType[normalizedTypeKey]
+  if (knownCategory) return knownCategory
+
+  return /(^|_)(run|running)(_|$)/.test(normalizedTypeKey)
+    ? 'running'
+    : 'other'
+}
+
 const parseGmtTimestamp = (timestamp: string): Date => {
   const isoTimestamp = timestamp.includes('T')
     ? timestamp
@@ -30,8 +47,7 @@ export const mapGarminActivityToRecord = (
 ): ActivityRecord => ({
   provider: 'garmin',
   providerActivityId: String(activity.activityId),
-  activityCategory:
-    categoryByGarminType[activity.activityType.typeKey] ?? 'other',
+  activityCategory: getActivityCategory(activity.activityType.typeKey),
   sourceActivityType: activity.activityType.typeKey,
   startedAt: parseGmtTimestamp(activity.startTimeGMT),
   distanceM: activity.distance ?? null,

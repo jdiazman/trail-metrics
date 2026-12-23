@@ -8,6 +8,7 @@ import { GoalsCard } from './goals/GoalsCard.tsx'
 import { ActivityWeekCard } from './activities/ActivityWeekCard.tsx'
 import { ActivitySyncCard } from './activities/ActivitySyncCard.tsx'
 import { Header } from './components/Header.tsx'
+import { AITrainerAnalysysCard } from './ai/AITrainerAnalysys.tsx'
 
 function App() {
   const [activityReloadKey, setActivityReloadKey] = useState(0)
@@ -35,8 +36,10 @@ function App() {
             <ActivitySyncCard
               onSyncComplete={() => setActivityReloadKey((key) => key + 1)}
             />
+            
             <GoalsCard />
           </Box>
+          <AITrainerAnalysysCard reloadKey={activityReloadKey} />
           <ActivityWeekCard reloadKey={activityReloadKey} />
         </Stack>
       </Container>

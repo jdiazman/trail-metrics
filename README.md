@@ -22,6 +22,7 @@ TrailMetrics is an early-stage, single-user prototype. The current MVP includes:
 - Activity upserts and persisted sync status.
 - A React dashboard for triggering syncs, browsing activity summaries and setting current goals.
 - API and frontend tests.
+- Basic Ollama + Qwen AI Trainer Analysis -> Current week status + Compare against last 8 weeks
 
 Goals vs current training analytics and automated/background syncing are not implemented yet.
 
@@ -30,7 +31,8 @@ Goals vs current training analytics and automated/background syncing are not imp
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
 - Add goal tracking against training analytics.
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
-- Minimun AI setup: Ollama + Qwen for training analysis
+- Centralize styling in an AppTheme
+- Re-org the frontend structure -> Aiming for Model / View / Store approach
 
 ## 🎯 Goals
 
