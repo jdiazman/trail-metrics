@@ -283,14 +283,6 @@ describe('/activities/sync/hrv', () => {
         feedbackPhrase: 'Balanced',
         createTimeStamp: '2026-12-07T08:00:00Z',
       },
-      hrvReadings: [{
-        hrvValue: 55,
-        readingTimeGMT: '2026-12-07T06:00:00Z',
-        readingTimeLocal: '2026-12-07T06:00:00',
-      }],
-      sleepStartTimestampLocal: '2026-12-06T22:30:00',
-      sleepEndTimestampLocal: '2026-12-07T06:30:00',
-      sleepDurationSeconds: 28800,
     }
     const client = new GarminClient({ apiKey: 'garmin-api-key' })
     const fetchHRVRecords = vi
@@ -323,11 +315,9 @@ describe('/activities/sync/hrv', () => {
       expect(vi.mocked(query).mock.calls[0]?.[1]).toEqual([
         JSON.stringify([{
           calendar_date: '2026-12-07',
+          weekly_avg: hrv.hrvSummary.weeklyAvg,
+          last_night_avg: hrv.hrvSummary.lastNightAvg,
           hrv_summary: hrv.hrvSummary,
-          hrv_readings: hrv.hrvReadings,
-          sleep_start_timestamp_local: hrv.sleepStartTimestampLocal,
-          sleep_end_timestamp_local: hrv.sleepEndTimestampLocal,
-          sleep_duration_seconds: hrv.sleepDurationSeconds,
         }]),
       ])
       expect(vi.mocked(query).mock.calls[1]?.[0]).toContain(

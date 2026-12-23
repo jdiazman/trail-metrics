@@ -55,11 +55,9 @@ const upsertHRV = async (
 
   const rows = hrv.map((entry) => ({
     calendar_date: entry.hrvSummary.calendarDate,
+    weekly_avg: entry.hrvSummary.weeklyAvg,
+    last_night_avg: entry.hrvSummary.lastNightAvg,
     hrv_summary: entry.hrvSummary,
-    hrv_readings: entry.hrvReadings,
-    sleep_start_timestamp_local: entry.sleepStartTimestampLocal,
-    sleep_end_timestamp_local: entry.sleepEndTimestampLocal,
-    sleep_duration_seconds: entry.sleepDurationSeconds,
   }))
   const result = await query(upsertHRVSql, [JSON.stringify(rows)])
 

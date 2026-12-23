@@ -191,7 +191,6 @@ describe('GarminClient', () => {
 
   it('normalizes a single HRV response object into an entry array', async () => {
     const hrv: GarminHRV = {
-      userProfilePk: 123,
       hrvSummary: {
         calendarDate: '2026-12-01',
         weeklyAvg: 50,
@@ -207,19 +206,6 @@ describe('GarminClient', () => {
         feedbackPhrase: 'Balanced',
         createTimeStamp: '2026-12-01T08:00:00Z',
       },
-      hrvReadings: [{
-        hrvValue: 55,
-        readingTimeGMT: '2026-12-01T06:00:00Z',
-        readingTimeLocal: '2026-12-01T06:00:00',
-      }],
-      startTimestampGMT: '2026-12-01T00:00:00Z',
-      endTimestampGMT: '2026-12-01T08:00:00Z',
-      startTimestampLocal: '2026-12-01T00:00:00',
-      endTimestampLocal: '2026-12-01T08:00:00',
-      sleepStartTimestampGMT: '2026-11-30T22:30:00Z',
-      sleepEndTimestampGMT: '2026-12-01T06:30:00Z',
-      sleepStartTimestampLocal: '2026-11-30T22:30:00',
-      sleepEndTimestampLocal: '2026-12-01T06:30:00',
     }
     const adapter: AxiosAdapter = async (config) => ({
       data: hrv,

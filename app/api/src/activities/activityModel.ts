@@ -42,12 +42,4 @@ export interface HRV {
     feedbackPhrase: string
     createTimeStamp: string
   }
-  hrvReadings: {
-    hrvValue: number
-    readingTimeGMT: string
-    readingTimeLocal: string
-  }[] | null
-  sleepStartTimestampLocal: string | null
-  sleepEndTimestampLocal: string | null
-  sleepDurationSeconds: number | null
 }

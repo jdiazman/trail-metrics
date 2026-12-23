@@ -154,8 +154,9 @@ Apply these files in numeric order to a new database:
    primary keys, uniqueness, and validation constraints.
 
 These are manually applied DDL scripts, not an automated migration runner.
-Apply `05_hrv.sql` once to an existing database; for a new database, apply all
-five files in order.
+For an existing database, apply `05_hrv.sql` if HRV has not been added yet,
+then apply `06_hrv_summary_metrics.sql`. For a new database, apply all six
+files in order.
 
 ## Application model and mapping
 
@@ -163,9 +164,10 @@ The Garmin API response types are kept in `garminModel.ts`. They represent the
 provider's activity summaries, including provider-specific activity fields.
 `activities/activityModel.ts` defines the application `ActivityRecord` and HRV
 entry models. Garmin's `hrvSummaries` response is normalized to one entry per
-calendar date and stored in `trail_metrics.hrv`. Readings and local sleep
-metadata are stored when Garmin provides them; summary-only responses leave
-those columns null.
+calendar date and stored in `trail_metrics.hrv`. Separate per-interval readings
+and local sleep metadata are not part of this response. The table stores
+`weekly_avg` and `last_night_avg` as numeric columns, with the full summary
+retained in `hrv_summary`.
 
 `garminActivityMapper.ts` converts a Garmin summary into an `ActivityRecord`.
 It normalizes known `activityType.typeKey` values to the app's category enum,

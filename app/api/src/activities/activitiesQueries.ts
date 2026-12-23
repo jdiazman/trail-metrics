@@ -46,33 +46,27 @@ export const upsertActivitiesSql = `
 export const upsertHRVSql = `
   INSERT INTO trail_metrics.hrv (
     calendar_date,
+    weekly_avg,
+    last_night_avg,
     hrv_summary,
-    hrv_readings,
-    sleep_start_timestamp_local,
-    sleep_end_timestamp_local,
-    sleep_duration_seconds
+    fetched_at
   )
   SELECT
     hrv.calendar_date,
+    hrv.weekly_avg,
+    hrv.last_night_avg,
     hrv.hrv_summary,
-    hrv.hrv_readings,
-    hrv.sleep_start_timestamp_local,
-    hrv.sleep_end_timestamp_local,
-    hrv.sleep_duration_seconds
+    now()
   FROM jsonb_to_recordset($1::jsonb) AS hrv (
     calendar_date date,
-    hrv_summary jsonb,
-    hrv_readings jsonb,
-    sleep_start_timestamp_local text,
-    sleep_end_timestamp_local text,
-    sleep_duration_seconds numeric
+    weekly_avg numeric,
+    last_night_avg numeric,
+    hrv_summary jsonb
   )
   ON CONFLICT (calendar_date) DO UPDATE SET
+    weekly_avg = EXCLUDED.weekly_avg,
+    last_night_avg = EXCLUDED.last_night_avg,
     hrv_summary = EXCLUDED.hrv_summary,
-    hrv_readings = EXCLUDED.hrv_readings,
-    sleep_start_timestamp_local = EXCLUDED.sleep_start_timestamp_local,
-    sleep_end_timestamp_local = EXCLUDED.sleep_end_timestamp_local,
-    sleep_duration_seconds = EXCLUDED.sleep_duration_seconds,
     fetched_at = now()
   RETURNING 1
 `

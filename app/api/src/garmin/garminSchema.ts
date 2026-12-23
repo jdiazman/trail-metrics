@@ -16,24 +16,8 @@ const GarminHRVSummarySchema = z.object({
   createTimeStamp: z.string(),
 })
 
-const GarminHRVReadingSchema = z.object({
-  hrvValue: z.number().finite(),
-  readingTimeGMT: z.string(),
-  readingTimeLocal: z.string(),
-})
-
 export const GarminHRVSchema = z.object({
-  userProfilePk: z.number().finite().optional(),
   hrvSummary: GarminHRVSummarySchema,
-  hrvReadings: z.array(GarminHRVReadingSchema).optional(),
-  startTimestampGMT: z.string().optional(),
-  endTimestampGMT: z.string().optional(),
-  startTimestampLocal: z.string().optional(),
-  endTimestampLocal: z.string().optional(),
-  sleepStartTimestampGMT: z.string().optional(),
-  sleepEndTimestampGMT: z.string().optional(),
-  sleepStartTimestampLocal: z.string().optional(),
-  sleepEndTimestampLocal: z.string().optional(),
 })
 
 export const GarminHRVResponseSchema = z

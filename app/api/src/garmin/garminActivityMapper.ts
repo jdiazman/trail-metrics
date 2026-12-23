@@ -60,32 +60,7 @@ export const mapGarminActivityToRecord = (
 })
 
 export const mapGarminHRVToEntry = (garminHRV: GarminHRV): HRV => {
-  const { sleepStartTimestampGMT, sleepEndTimestampGMT } = garminHRV
-  let sleepDurationSeconds: number | null = null
-
-  if (sleepStartTimestampGMT && sleepEndTimestampGMT) {
-    const sleepStart = parseGmtTimestamp(
-      sleepStartTimestampGMT,
-      'HRV sleep start time',
-    )
-    const sleepEnd = parseGmtTimestamp(
-      sleepEndTimestampGMT,
-      'HRV sleep end time',
-    )
-    sleepDurationSeconds = dayjs
-      .utc(sleepEnd)
-      .diff(dayjs.utc(sleepStart), 'second', true)
-
-    if (sleepDurationSeconds < 0) {
-      throw new Error('Garmin returned an HRV sleep end time before its start time.')
-    }
-  }
-
   return {
     hrvSummary: garminHRV.hrvSummary,
-    hrvReadings: garminHRV.hrvReadings ?? null,
-    sleepStartTimestampLocal: garminHRV.sleepStartTimestampLocal ?? null,
-    sleepEndTimestampLocal: garminHRV.sleepEndTimestampLocal ?? null,
-    sleepDurationSeconds,
   }
 }
