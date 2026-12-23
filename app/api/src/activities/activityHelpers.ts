@@ -1,3 +1,14 @@
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
+import customParseFormat from 'dayjs/plugin/customParseFormat.js'
+import {
+  formatUtcDate,
+  subtractUtcDaysFromDateString,
+} from '../helpers/date.ts'
+
+dayjs.extend(utc)
+dayjs.extend(customParseFormat)
+
 export interface ActivityDateRange {
   startDate: string
   endDate: string
@@ -17,30 +28,10 @@ const isDateString = (value: unknown): value is string => {
     return false
   }
 
-  const date = new Date(`${value}T00:00:00.000Z`)
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+  const date = dayjs.utc(value, 'YYYY-MM-DD', true)
+  return date.isValid() && date.format('YYYY-MM-DD') === value
 }
 
-const addUtcDays = (date: string, days: number): string => {
-  const value = new Date(`${date}T00:00:00.000Z`)
-  value.setUTCDate(value.getUTCDate() + days)
-  return value.toISOString().slice(0, 10)
-}
-
-export const getCurrentWeekUtcRange = (
-  now: Date = new Date(),
-): ActivityTimestampRange => {
-  const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  )
-  const daysSinceMonday = (start.getUTCDay() + 6) % 7
-  start.setUTCDate(start.getUTCDate() - daysSinceMonday)
-
-  const endExclusive = new Date(start)
-  endExclusive.setUTCDate(endExclusive.getUTCDate() + 7)
-
-  return { start, endExclusive }
-}
 
 export const getActivityDateRange = (
   startDateValue: unknown,
@@ -62,11 +53,11 @@ export const getActivityDateRange = (
   const endDate =
     typeof endDateValue === 'string'
       ? endDateValue
-      : new Date().toISOString().slice(0, 10)
+      : formatUtcDate(new Date())
   const startDate =
     typeof startDateValue === 'string'
       ? startDateValue
-      : addUtcDays(endDate, -6)
+      : subtractUtcDaysFromDateString(endDate, 6)
 
   if (startDate > endDate) {
     return {

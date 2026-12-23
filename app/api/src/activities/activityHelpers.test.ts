@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getCurrentWeekUtcRange } from './activityHelpers.ts'
+import { getCurrentWeekUtcRange } from '../helpers/date.ts'
 
 describe('getCurrentWeekUtcRange', () => {
   it('covers Monday through Sunday for the current UTC week', () => {

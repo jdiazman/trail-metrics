@@ -10,7 +10,7 @@ import {
 } from '../config/configModel.ts'
 import { GarminClient, getGarminClient } from '../garmin/garminClient.ts'
 import type { ActivityRecord } from '../activities/activityModel.ts'
-import { getCurrentWeekUtcRange } from '../activities/activityHelpers.ts'
+import { getCurrentWeekUtcRange } from '../helpers/date.ts'
 import { query } from '../services/postgres.ts'
 
 vi.mock('../garmin/garminClient.ts', async (importOriginal) => {

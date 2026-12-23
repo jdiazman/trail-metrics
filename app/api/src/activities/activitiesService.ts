@@ -1,11 +1,11 @@
 import {
-  getCurrentWeekUtcRange,
   type ActivityDateRange,
 } from './activityHelpers.ts'
 import type { ActivityRecord, ActivitySummary } from './activityModel.ts'
 import { getGarminClient } from '../garmin/garminClient.ts'
 import type { GarminClientConfig } from '../garmin/garminModel.ts'
 import { query } from '../services/postgres.ts'
+import { getCurrentWeekUtcRange } from '../helpers/date.ts'
 import {
   getCurrentWeekActivitiesSql,
   updateActivitiesSyncStatusSql,
