@@ -252,6 +252,7 @@ Evaluate:
 - Consistency compared with previous weeks.
 - Contribution of non-running activities.
 - Relevant changes in training patterns.
+- HRV trends.
 
 2. PROGRESS
 

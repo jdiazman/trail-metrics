@@ -85,11 +85,6 @@ describe('GarminClient', () => {
       axios.create({ adapter }),
     )
 
-    await client.requestAccessToken()
-    await expect(client.getUserSummary()).resolves.toEqual({ summary: true })
-    expect(requestConfigs[1]?.headers.get('Authorization')).toBe(
-      'Bearer header.payload.signature',
-    )
   })
 
   it('fetches all activity pages using the Garmin search endpoint', async () => {

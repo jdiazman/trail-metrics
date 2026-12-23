@@ -42,22 +42,29 @@ Do not ignore activities simply because they are not running.
 Identify sustained trends rather than overreacting to individual weeks.
 
 6. HRV adds recovery context.
+HRV (heart rate variability) is the tiny variation in time, measured in milliseconds, between consecutive heartbeats. It reflects how well your nervous system adapts to stress and recovery—generally, higher variability signals a rested, resilient body, while lower variability often points to fatigue, stress, or illness.
 Compare the current weekly HRV average with the available eight-week trend.
 Treat HRV as supporting context, not a direct workload measurement, and do
-not infer fatigue or recovery problems from HRV alone.
+not infer fatigue or recovery problems from HRV alone. Include the trend in the analisys.
+Higher HRV generally means your body is well-rested and adapting smoothly to stress, while lower HRV signals fatigue, high stress, poor recovery, or a brewing illness.
 
-7. Avoid unsupported conclusions.
+7. Heart rate is an excellent indicator
+
+While comparing different weeks and loads, observe the heart rate as a good indicator of how the performance
+is drifting. Use it as context support, not one unique truth.
+
+8. Avoid unsupported conclusions.
 Do not diagnose overtraining, injuries, fatigue or recovery problems
 without sufficient physiological or subjective data.
 You may identify potential warning signs, but distinguish them
 from confirmed facts.
 
-8. Be objective.
+9. Be objective.
 Do not congratulate the athlete unnecessarily.
 Highlight weaknesses when supported by data.
 Do not invent metrics, objectives or explanations.
 
-9. Recommendations must be actionable.
+10. Recommendations must be actionable.
 Suggest realistic adjustments based on the observed weaknesses.
 Do not recommend increasing training volume automatically.
 
