@@ -1,16 +1,34 @@
-import { type ActivitySummary } from '../activities/activityModel.ts'
 import { z } from 'zod'
 
 /**
  * Input structure for the AI trianing analyzer
  */
+export interface RecentTrainingActivity {
+  provider: 'garmin' | 'strava'
+  providerActivityId: string
+  activityCategory: string
+  sourceActivityType: string | null
+  startedAt: string
+  distance: number | null
+  elevation: number | null
+  duration: string | null
+}
+
 export interface TrainingContext {
   period: {
     start: string
     end: string
+    asOf: string
+    elapsedDays: number
   }
 
   objectives: {
+    distance: number | null
+    elevation: number | null
+    activities: number | null
+  }
+
+  progress: {
     distance: number | null
     elevation: number | null
     activities: number | null
@@ -20,12 +38,7 @@ export interface TrainingContext {
     distance: number
     elevation: number
     activities: number
-    totalDuration: number
-  }
-
-  previousWeek: {
-    distance: number
-    elevation: number
+    totalDuration: string
   }
 
   lastEightWeeks: {
@@ -34,9 +47,15 @@ export interface TrainingContext {
     activities: number
     averageWeeklyDistance: number
     averageWeeklyElevation: number
+    weeks: Array<{
+      start: string
+      distance: number
+      elevation: number
+      activities: number
+    }>
   }
 
-  recentActivities: ActivitySummary[]
+  recentActivities: RecentTrainingActivity[]
 }
 export const TrainingAnalysisSchema = z.object({
   summary: z.string(),

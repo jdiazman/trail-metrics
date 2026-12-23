@@ -26,6 +26,14 @@ describe('getTrainingContext', () => {
         }],
       } as never)
       .mockResolvedValueOnce({
+        rows: [{
+          weekStart: '2026-12-07',
+          distance: 18000,
+          elevation: 700,
+          activities: 3,
+        }],
+      } as never)
+      .mockResolvedValueOnce({
         rows: [
           { metric: 'distance_m', targetValue: 25000 },
           { metric: 'elevation_gain_m', targetValue: 900 },
@@ -50,21 +58,32 @@ describe('getTrainingContext', () => {
     )
 
     expect(context).toEqual({
-      period: { start: '2026-12-14', end: '2026-12-20' },
-      objectives: { distance: 25000, elevation: 900, activities: null },
+      period: {
+        start: '2026-12-14',
+        end: '2026-12-20',
+        asOf: '2026-12-20',
+        elapsedDays: 7,
+      },
+      objectives: { distance: 25, elevation: 900, activities: null },
+      progress: { distance: 48, elevation: 50, activities: null },
       actual: {
-        distance: 12000,
+        distance: 12,
         elevation: 450,
         activities: 3,
-        totalDuration: 5400,
+        totalDuration: '01:30',
       },
-      previousWeek: { distance: 18000, elevation: 700 },
       lastEightWeeks: {
-        distance: 140000,
+        distance: 140,
         elevation: 5600,
         activities: 24,
-        averageWeeklyDistance: 17500,
+        averageWeeklyDistance: 18,
         averageWeeklyElevation: 700,
+        weeks: [{
+          start: '2026-12-07',
+          distance: 18,
+          elevation: 700,
+          activities: 3,
+        }],
       },
       recentActivities: [{
         provider: 'garmin',
@@ -72,9 +91,9 @@ describe('getTrainingContext', () => {
         activityCategory: 'running',
         sourceActivityType: 'trail_running',
         startedAt: activityDate.toISOString(),
-        distanceM: 12000,
-        durationSeconds: 5400,
-        elevationGainM: 450,
+        distance: 12,
+        duration: '01:30',
+        elevation: 450,
       }],
     })
     expect(query).toHaveBeenNthCalledWith(
@@ -82,18 +101,25 @@ describe('getTrainingContext', () => {
       expect.stringContaining('FROM trail_metrics.activities'),
       [
         new Date('2026-12-14T00:00:00.000Z'),
-        new Date('2026-12-21T00:00:00.000Z'),
-        new Date('2026-12-07T00:00:00.000Z'),
+        new Date('2026-12-20T14:30:00.000Z'),
         new Date('2026-10-19T00:00:00.000Z'),
       ],
     )
     expect(query).toHaveBeenNthCalledWith(
       2,
+      expect.stringContaining('GROUP BY 1'),
+      [
+        new Date('2026-10-19T00:00:00.000Z'),
+        new Date('2026-12-14T00:00:00.000Z'),
+      ],
+    )
+    expect(query).toHaveBeenNthCalledWith(
+      3,
       expect.stringContaining("period = 'weekly'"),
       ['2026-12-14'],
     )
     expect(query).toHaveBeenNthCalledWith(
-      3,
+      4,
       expect.stringContaining('LIMIT 10'),
       [new Date('2026-12-20T14:30:00.000Z')],
     )
@@ -107,13 +133,12 @@ describe('getTrainingContext', () => {
           currentElevation: 0,
           currentActivities: 0,
           currentDuration: 0,
-          previousDistance: 0,
-          previousElevation: 0,
           eightWeekDistance: 0,
           eightWeekElevation: 0,
           eightWeekActivities: 0,
         }],
       } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
 
@@ -122,6 +147,11 @@ describe('getTrainingContext', () => {
     )
 
     expect(context.objectives).toEqual({
+      distance: null,
+      elevation: null,
+      activities: null,
+    })
+    expect(context.progress).toEqual({
       distance: null,
       elevation: null,
       activities: null,

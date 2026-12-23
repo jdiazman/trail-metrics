@@ -1,8 +1,16 @@
 import type { ActivitySummary } from '../activities/activityModel.ts'
 import { query } from '../services/postgres.ts'
 import type { Request, Response } from 'express'
-import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc.js'
+import {
+  calculateActivityProgress,
+  formatDurationRoundedUp,
+  getElapsedWeekDays,
+  metersToKilometersRoundedUp,
+  normalizeRecentActivity,
+  roundedUpMeters,
+  sumActivityGoal,
+  type ActivityMetricGoal,
+} from '../activities/activityHelpers.ts'
 import {
   formatUtcDate,
   subtractUtcDays,
@@ -12,6 +20,7 @@ import {
   getActiveWeeklyGoalsSql,
   getRecentActivitiesSql,
   getTrainingStatisticsSql,
+  getWeeklyTrainingStatisticsSql,
 } from './trainingQueries.ts'
 import { generateAnalysis } from './ollamaClient.ts'
 import {
@@ -19,44 +28,49 @@ import {
   type TrainingContext,
 } from './ollamaModel.ts'
 
-dayjs.extend(utc)
-
 interface TrainingStatisticsRow {
   currentDistance: number
   currentElevation: number
   currentActivities: number
   currentDuration: number
-  previousDistance: number
-  previousElevation: number
   eightWeekDistance: number
   eightWeekElevation: number
   eightWeekActivities: number
 }
 
-interface WeeklyGoalRow {
-  metric: 'distance_m' | 'elevation_gain_m' | 'duration_seconds'
-  targetValue: number
+interface WeeklyTrainingStatisticsRow {
+  weekStart: string
+  distance: number
+  elevation: number
+  activities: number
 }
 
-interface RecentActivityRow extends Omit<ActivitySummary, 'startedAt'> {
+interface RecentActivityRow extends Omit<ActivitySummary, 'startedAt' | 'distanceM' | 'elevationGainM' | 'durationSeconds'> {
   startedAt: Date
+  distanceM: number | null
+  elevationGainM: number | null
+  durationSeconds: number | null
 }
-
 
 export async function getTrainingContext(
   now: Date = new Date(),
 ): Promise<TrainingContext> {
   const { start, endExclusive } = getCurrentWeekUtcRange(now)
-  const previousWeekStart = subtractUtcDays(start, 7)
   const eightWeekStart = subtractUtcDays(start, 56)
+  const elapsedDays = getElapsedWeekDays(start, now)
 
-  const [statisticsResult, goalsResult, activitiesResult] = await Promise.all([
+  const [
+    statisticsResult,
+    weeklyStatisticsResult,
+    goalsResult,
+    activitiesResult,
+  ] = await Promise.all([
     query(getTrainingStatisticsSql, [
       start,
-      endExclusive,
-      previousWeekStart,
+      now,
       eightWeekStart,
     ]),
+    query(getWeeklyTrainingStatisticsSql, [eightWeekStart, start]),
     query(getActiveWeeklyGoalsSql, [formatUtcDate(start)]),
     query(getRecentActivitiesSql, [now]),
   ])
@@ -66,46 +80,65 @@ export async function getTrainingContext(
     throw new Error('Training statistics query returned no result.')
   }
 
-  const goals = goalsResult.rows as WeeklyGoalRow[]
+  const goals = goalsResult.rows as ActivityMetricGoal[]
   const activities = activitiesResult.rows as RecentActivityRow[]
-  const distanceObjective = goals
-    .filter((goal) => goal.metric === 'distance_m')
-    .reduce((total, goal) => total + goal.targetValue, 0)
-  const elevationObjective = goals
-    .filter((goal) => goal.metric === 'elevation_gain_m')
-    .reduce((total, goal) => total + goal.targetValue, 0)
+  const weeklyStatistics = weeklyStatisticsResult.rows as WeeklyTrainingStatisticsRow[]
+  const distanceObjective = sumActivityGoal(goals, 'distance_m')
+  const elevationObjective = sumActivityGoal(goals, 'elevation_gain_m')
+  const distanceProgress = calculateActivityProgress(
+    statistics.currentDistance,
+    distanceObjective,
+  )
+  const elevationProgress = calculateActivityProgress(
+    statistics.currentElevation,
+    elevationObjective,
+  )
 
   return {
     period: {
       start: formatUtcDate(start),
       end: formatUtcDate(subtractUtcDays(endExclusive, 1)),
+      asOf: formatUtcDate(now),
+      elapsedDays,
     },
     objectives: {
-      distance: distanceObjective || null,
-      elevation: elevationObjective || null,
+      distance: distanceObjective
+        ? metersToKilometersRoundedUp(distanceObjective)
+        : null,
+      elevation: elevationObjective
+        ? roundedUpMeters(elevationObjective)
+        : null,
+      activities: null,
+    },
+    progress: {
+      distance: distanceProgress,
+      elevation: elevationProgress,
       activities: null,
     },
     actual: {
-      distance: statistics.currentDistance,
-      elevation: statistics.currentElevation,
+      distance: metersToKilometersRoundedUp(statistics.currentDistance),
+      elevation: roundedUpMeters(statistics.currentElevation),
       activities: statistics.currentActivities,
-      totalDuration: statistics.currentDuration,
-    },
-    previousWeek: {
-      distance: statistics.previousDistance,
-      elevation: statistics.previousElevation,
+      totalDuration: formatDurationRoundedUp(statistics.currentDuration),
     },
     lastEightWeeks: {
-      distance: statistics.eightWeekDistance,
-      elevation: statistics.eightWeekElevation,
+      distance: metersToKilometersRoundedUp(statistics.eightWeekDistance),
+      elevation: roundedUpMeters(statistics.eightWeekElevation),
       activities: statistics.eightWeekActivities,
-      averageWeeklyDistance: statistics.eightWeekDistance / 8,
-      averageWeeklyElevation: statistics.eightWeekElevation / 8,
+      averageWeeklyDistance: metersToKilometersRoundedUp(
+        statistics.eightWeekDistance / 8,
+      ),
+      averageWeeklyElevation: roundedUpMeters(
+        statistics.eightWeekElevation / 8,
+      ),
+      weeks: weeklyStatistics.map((week) => ({
+        start: week.weekStart,
+        distance: metersToKilometersRoundedUp(week.distance),
+        elevation: roundedUpMeters(week.elevation),
+        activities: week.activities,
+      })),
     },
-    recentActivities: activities.map(({ startedAt, ...activity }) => ({
-      ...activity,
-      startedAt: dayjs.utc(startedAt).toISOString(),
-    })),
+    recentActivities: activities.map(normalizeRecentActivity),
   }
 }
 
@@ -117,7 +150,10 @@ async function respondWithAnalysis(
     const prompt = buildTrainingAnalysisPrompt(context)
     const generated = await generateAnalysis(prompt)
     const analysis = TrainingAnalysisSchema.parse(JSON.parse(generated))
-    res.json(analysis)
+    res.json({
+      ...analysis,
+      progress: context.progress,
+    })
   } catch (error) {
     console.error('Failed to generate training analysis:', error)
     res.status(500).json({
@@ -154,13 +190,13 @@ ${JSON.stringify(context.period, null, 2)}
 
 ${JSON.stringify(context.objectives, null, 2)}
 
+## CALCULATED WEEKLY PROGRESS
+
+${JSON.stringify(context.progress, null, 2)}
+
 ## CURRENT PERIOD STATISTICS
 
 ${JSON.stringify(context.actual, null, 2)}
-
-## PREVIOUS WEEK STATISTICS
-
-${JSON.stringify(context.previousWeek, null, 2)}
 
 ## LAST EIGHT WEEKS OVERVIEW
 
@@ -190,8 +226,12 @@ Evaluate:
 Return the percentage of objective completion for:
 - Distance.
 - Elevation.
-
-Use the current period statistics and objectives.
+Period is week, from monday to sunday.
+Use the deterministic values in CALCULATED WEEKLY PROGRESS exactly.
+Do not recalculate or change these values.
+The current period can be unfinished. Use elapsedDays and asOf to assess progress,
+and only compare actual work completed through asOf against the weekly objective.
+Do not extrapolate beyond the evidence unless you clearly label a potential estimate.
 Return null for a percentage when its corresponding objective is null.
 
 3. STATUS
@@ -240,6 +280,9 @@ and the strength of the available evidence.
 - Do not infer intensity distribution if intensity data is unavailable.
 - Do not diagnose overtraining based solely on distance or elevation.
 - Distinguish objective observations from potential interpretations.
+- Always use whole kilometers for distance.
+- Always use whole meters for elevation gain.
+- Always use hh:mm duration format.
 
 Return ONLY the JSON object matching the TrainingAnalysis schema.
 The object must contain exactly these fields:

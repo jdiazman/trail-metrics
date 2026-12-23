@@ -55,6 +55,7 @@ describe('/ai/analyze/daily', () => {
       } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
     const analysis = {
       summary: 'Volumen estable.',
       progress: { distance: null, elevation: null, activities: null },
