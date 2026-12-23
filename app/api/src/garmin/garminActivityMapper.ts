@@ -1,5 +1,9 @@
-import type { ActivityCategory, ActivityRecord } from '../activities/activityModel.ts'
-import type { GarminActivity } from './garminModel.ts'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc.js'
+import type { ActivityCategory, ActivityRecord, HRV } from '../activities/activityModel.ts'
+import type { GarminActivity, GarminHRV } from './garminModel.ts'
+
+dayjs.extend(utc)
 
 const categoryByGarminType: Readonly<Record<string, ActivityCategory>> = {
   running: 'running',
@@ -28,18 +32,17 @@ const getActivityCategory = (typeKey: string): ActivityCategory => {
     : 'other'
 }
 
-const parseGmtTimestamp = (timestamp: string): Date => {
+const parseGmtTimestamp = (timestamp: string, description: string): Date => {
   const isoTimestamp = timestamp.includes('T')
     ? timestamp
     : timestamp.replace(' ', 'T')
-  const hasTimezone = /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(isoTimestamp)
-  const date = new Date(hasTimezone ? isoTimestamp : `${isoTimestamp}Z`)
+  const date = dayjs.utc(isoTimestamp)
 
-  if (Number.isNaN(date.getTime())) {
-    throw new Error(`Garmin returned an invalid GMT activity start time: ${timestamp}`)
+  if (!date.isValid()) {
+    throw new Error(`Garmin returned an invalid GMT ${description}: ${timestamp}`)
   }
 
-  return date
+  return date.toDate()
 }
 
 export const mapGarminActivityToRecord = (
@@ -49,9 +52,40 @@ export const mapGarminActivityToRecord = (
   providerActivityId: String(activity.activityId),
   activityCategory: getActivityCategory(activity.activityType.typeKey),
   sourceActivityType: activity.activityType.typeKey,
-  startedAt: parseGmtTimestamp(activity.startTimeGMT),
+  startedAt: parseGmtTimestamp(activity.startTimeGMT, 'activity start time'),
   distanceM: activity.distance ?? null,
   durationSeconds: activity.duration ?? null,
   elevationGainM: activity.elevationGain ?? null,
   rawPayload: activity,
 })
+
+export const mapGarminHRVToEntry = (garminHRV: GarminHRV): HRV => {
+  const { sleepStartTimestampGMT, sleepEndTimestampGMT } = garminHRV
+  let sleepDurationSeconds: number | null = null
+
+  if (sleepStartTimestampGMT && sleepEndTimestampGMT) {
+    const sleepStart = parseGmtTimestamp(
+      sleepStartTimestampGMT,
+      'HRV sleep start time',
+    )
+    const sleepEnd = parseGmtTimestamp(
+      sleepEndTimestampGMT,
+      'HRV sleep end time',
+    )
+    sleepDurationSeconds = dayjs
+      .utc(sleepEnd)
+      .diff(dayjs.utc(sleepStart), 'second', true)
+
+    if (sleepDurationSeconds < 0) {
+      throw new Error('Garmin returned an HRV sleep end time before its start time.')
+    }
+  }
+
+  return {
+    hrvSummary: garminHRV.hrvSummary,
+    hrvReadings: garminHRV.hrvReadings ?? null,
+    sleepStartTimestampLocal: garminHRV.sleepStartTimestampLocal ?? null,
+    sleepEndTimestampLocal: garminHRV.sleepEndTimestampLocal ?? null,
+    sleepDurationSeconds,
+  }
+}

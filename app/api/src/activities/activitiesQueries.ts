@@ -43,7 +43,41 @@ export const upsertActivitiesSql = `
   RETURNING 1
 `
 
-export const updateActivitiesSyncStatusSql = `
+export const upsertHRVSql = `
+  INSERT INTO trail_metrics.hrv (
+    calendar_date,
+    hrv_summary,
+    hrv_readings,
+    sleep_start_timestamp_local,
+    sleep_end_timestamp_local,
+    sleep_duration_seconds
+  )
+  SELECT
+    hrv.calendar_date,
+    hrv.hrv_summary,
+    hrv.hrv_readings,
+    hrv.sleep_start_timestamp_local,
+    hrv.sleep_end_timestamp_local,
+    hrv.sleep_duration_seconds
+  FROM jsonb_to_recordset($1::jsonb) AS hrv (
+    calendar_date date,
+    hrv_summary jsonb,
+    hrv_readings jsonb,
+    sleep_start_timestamp_local text,
+    sleep_end_timestamp_local text,
+    sleep_duration_seconds numeric
+  )
+  ON CONFLICT (calendar_date) DO UPDATE SET
+    hrv_summary = EXCLUDED.hrv_summary,
+    hrv_readings = EXCLUDED.hrv_readings,
+    sleep_start_timestamp_local = EXCLUDED.sleep_start_timestamp_local,
+    sleep_end_timestamp_local = EXCLUDED.sleep_end_timestamp_local,
+    sleep_duration_seconds = EXCLUDED.sleep_duration_seconds,
+    fetched_at = now()
+  RETURNING 1
+`
+
+export const updateSyncStatusSql = `
   INSERT INTO trail_metrics.sync_state (
     provider,
     resource,

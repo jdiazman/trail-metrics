@@ -10,7 +10,7 @@ import Divider from '@mui/material/Divider'
 import RefreshRounded from '@mui/icons-material/RefreshRounded'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { syncActivities } from './ActivitiesApi.ts'
+import { syncActivities, syncHRVStatus } from './ActivitiesApi.ts'
 import { type SyncStatus, statusDetails } from './ActivitiesModel.ts'
 
 interface ActivitySyncCardProps {
@@ -29,6 +29,7 @@ export const ActivitySyncCard = ({
 
     try {
       const result = await syncActivities()
+      await syncHRVStatus()
 
       setStatus({
         kind: 'success',
