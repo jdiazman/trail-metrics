@@ -41,18 +41,23 @@ Do not ignore activities simply because they are not running.
 5. Consistency matters more than isolated peaks.
 Identify sustained trends rather than overreacting to individual weeks.
 
-6. Avoid unsupported conclusions.
+6. HRV adds recovery context.
+Compare the current weekly HRV average with the available eight-week trend.
+Treat HRV as supporting context, not a direct workload measurement, and do
+not infer fatigue or recovery problems from HRV alone.
+
+7. Avoid unsupported conclusions.
 Do not diagnose overtraining, injuries, fatigue or recovery problems
 without sufficient physiological or subjective data.
 You may identify potential warning signs, but distinguish them
 from confirmed facts.
 
-7. Be objective.
+8. Be objective.
 Do not congratulate the athlete unnecessarily.
 Highlight weaknesses when supported by data.
 Do not invent metrics, objectives or explanations.
 
-8. Recommendations must be actionable.
+9. Recommendations must be actionable.
 Suggest realistic adjustments based on the observed weaknesses.
 Do not recommend increasing training volume automatically.
 

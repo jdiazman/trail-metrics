@@ -70,6 +70,18 @@ export const getWeeklyTrainingStatisticsSql = `
   ORDER BY 1
 `
 
+export const getWeeklyHRVStatisticsSql = `
+  SELECT DISTINCT ON (
+    date_trunc('week', calendar_date::timestamp)
+  )
+    date_trunc('week', calendar_date::timestamp)::date::text AS "weekStart",
+    weekly_avg::double precision AS "weeklyAverage"
+  FROM trail_metrics.hrv
+  WHERE calendar_date >= $1::date
+    AND calendar_date <= $2::date
+  ORDER BY date_trunc('week', calendar_date::timestamp), calendar_date DESC
+`
+
 export const getActiveWeeklyGoalsSql = `
   SELECT
     metric,

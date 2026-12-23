@@ -35,6 +35,13 @@ describe('getTrainingContext', () => {
       } as never)
       .mockResolvedValueOnce({
         rows: [
+          { weekStart: '2026-10-19', weeklyAverage: 75 },
+          { weekStart: '2026-12-07', weeklyAverage: 85 },
+          { weekStart: '2026-12-14', weeklyAverage: 88 },
+        ],
+      } as never)
+      .mockResolvedValueOnce({
+        rows: [
           { metric: 'distance_m', targetValue: 25000 },
           { metric: 'elevation_gain_m', targetValue: 900 },
           { metric: 'duration_seconds', targetValue: 18000 },
@@ -71,6 +78,7 @@ describe('getTrainingContext', () => {
         elevation: 450,
         activities: 3,
         totalDuration: '01:30',
+        weeklyHrvAverage: 88,
       },
       lastEightWeeks: {
         distance: 140,
@@ -78,6 +86,17 @@ describe('getTrainingContext', () => {
         activities: 24,
         averageWeeklyDistance: 18,
         averageWeeklyElevation: 700,
+        averageWeeklyHrv: 80,
+        hrvWeeks: [
+          { start: '2026-10-19', average: 75 },
+          { start: '2026-10-26', average: null },
+          { start: '2026-11-02', average: null },
+          { start: '2026-11-09', average: null },
+          { start: '2026-11-16', average: null },
+          { start: '2026-11-23', average: null },
+          { start: '2026-11-30', average: null },
+          { start: '2026-12-07', average: 85 },
+        ],
         weeks: [{
           start: '2026-12-07',
           distance: 18,
@@ -115,11 +134,19 @@ describe('getTrainingContext', () => {
     )
     expect(query).toHaveBeenNthCalledWith(
       3,
+      expect.stringContaining('FROM trail_metrics.hrv'),
+      [
+        new Date('2026-10-19T00:00:00.000Z'),
+        '2026-12-20',
+      ],
+    )
+    expect(query).toHaveBeenNthCalledWith(
+      4,
       expect.stringContaining("period = 'weekly'"),
       ['2026-12-14'],
     )
     expect(query).toHaveBeenNthCalledWith(
-      4,
+      5,
       expect.stringContaining('LIMIT 10'),
       [new Date('2026-12-20T14:30:00.000Z')],
     )
@@ -141,6 +168,8 @@ describe('getTrainingContext', () => {
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
       .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
+      .mockResolvedValueOnce({ rows: [] } as never)
 
     const context = await getTrainingContext(
       new Date('2026-12-20T14:30:00.000Z'),
@@ -157,6 +186,11 @@ describe('getTrainingContext', () => {
       activities: null,
     })
     expect(context.actual.activities).toBe(0)
+    expect(context.actual.weeklyHrvAverage).toBeNull()
+    expect(context.lastEightWeeks.averageWeeklyHrv).toBeNull()
+    expect(context.lastEightWeeks.hrvWeeks).toHaveLength(8)
+    expect(context.lastEightWeeks.hrvWeeks.every((week) => week.average === null))
+      .toBe(true)
     expect(context.recentActivities).toEqual([])
   })
 })

@@ -51,6 +51,9 @@ curl -sS http://localhost:3000/ai/analyze/daily
 - Statistics for the preceding complete week and the eight complete weeks
   before the current week. The eight-week averages include weeks with no
   activity.
+- The current week's latest available Garmin `weeklyAvg` and the latest
+  available `weeklyAvg` for each of the previous eight weeks. Missing HRV weeks
+  are represented as `null`; the historical average uses only weeks with data.
 - Up to ten most recent activities.
 - Active weekly distance and elevation goals.
 
