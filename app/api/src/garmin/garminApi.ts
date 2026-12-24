@@ -4,8 +4,11 @@ import type {
   GarminActivity,
   GarminFetchActivitiesParams,
   GarminFetchActivitiesResponse,
+  GarminFetchHRVParams,
+  GarminFetchHRVResponse,
   GarminTokenResponse,
 } from './garminModel.ts'
+import { GarminHRVResponseSchema } from './garminSchema.ts'
 import urls from './garminUrls.ts'
 
 /**
@@ -27,19 +30,6 @@ const GarminApi = {
         Accept: '*/*',
       },
       responseType: 'text',
-    })
-
-    return response.data
-  },
-  async getUserSummary(
-    accessToken: string,
-    httpClient: AxiosInstance = apiClient,
-  ): Promise<unknown> {
-    const response = await httpClient.get<unknown>(urls.test, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: '*/*',
-      },
     })
 
     return response.data
@@ -66,6 +56,31 @@ const GarminApi = {
 
     return response.data
   },
+  /**
+   * Fetches HRV summary
+   */
+  async fetchHRV(
+    accessToken: string,
+    params: GarminFetchHRVParams,
+    httpClient: AxiosInstance = apiClient,
+  ): Promise<GarminFetchHRVResponse> {
+    const url = `${urls.fetchHRV}/${encodeURIComponent(params.startDate)}/${encodeURIComponent(params.endDate)}`
+    const response = await httpClient.get<unknown>(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+    })
+
+    const parsedResponse = GarminHRVResponseSchema.safeParse(response.data)
+    if (!parsedResponse.success) {
+      throw new Error(
+        `Garmin HRV endpoint returned an invalid response: ${parsedResponse.error.message}`,
+      )
+    }
+
+    return parsedResponse.data
+  }
 }
 
 export { GarminApi }

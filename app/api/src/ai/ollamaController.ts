@@ -12,6 +12,7 @@ import {
   type ActivityMetricGoal,
 } from '../activities/activityHelpers.ts'
 import {
+  addUtcDays,
   formatUtcDate,
   subtractUtcDays,
   getCurrentWeekUtcRange,
@@ -19,6 +20,7 @@ import {
 import {
   getActiveWeeklyGoalsSql,
   getRecentActivitiesSql,
+  getWeeklyHRVStatisticsSql,
   getTrainingStatisticsSql,
   getWeeklyTrainingStatisticsSql,
 } from './trainingQueries.ts'
@@ -45,6 +47,11 @@ interface WeeklyTrainingStatisticsRow {
   activities: number
 }
 
+interface WeeklyHRVStatisticsRow {
+  weekStart: string
+  weeklyAverage: number
+}
+
 interface RecentActivityRow extends Omit<ActivitySummary, 'startedAt' | 'distanceM' | 'elevationGainM' | 'durationSeconds'> {
   startedAt: Date
   distanceM: number | null
@@ -62,6 +69,7 @@ export async function getTrainingContext(
   const [
     statisticsResult,
     weeklyStatisticsResult,
+    weeklyHRVStatisticsResult,
     goalsResult,
     activitiesResult,
   ] = await Promise.all([
@@ -71,6 +79,7 @@ export async function getTrainingContext(
       eightWeekStart,
     ]),
     query(getWeeklyTrainingStatisticsSql, [eightWeekStart, start]),
+    query(getWeeklyHRVStatisticsSql, [eightWeekStart, formatUtcDate(now)]),
     query(getActiveWeeklyGoalsSql, [formatUtcDate(start)]),
     query(getRecentActivitiesSql, [now]),
   ])
@@ -83,6 +92,8 @@ export async function getTrainingContext(
   const goals = goalsResult.rows as ActivityMetricGoal[]
   const activities = activitiesResult.rows as RecentActivityRow[]
   const weeklyStatistics = weeklyStatisticsResult.rows as WeeklyTrainingStatisticsRow[]
+  const weeklyHRVStatistics =
+    weeklyHRVStatisticsResult.rows as WeeklyHRVStatisticsRow[]
   const distanceObjective = sumActivityGoal(goals, 'distance_m')
   const elevationObjective = sumActivityGoal(goals, 'elevation_gain_m')
   const distanceProgress = calculateActivityProgress(
@@ -92,6 +103,21 @@ export async function getTrainingContext(
   const elevationProgress = calculateActivityProgress(
     statistics.currentElevation,
     elevationObjective,
+  )
+  const currentWeekStart = formatUtcDate(start)
+  const weeklyHRVByStart = new Map(
+    weeklyHRVStatistics.map((week) => [week.weekStart, week.weeklyAverage]),
+  )
+  const hrvWeeks = Array.from({ length: 8 }, (_, index) => {
+    const weekStart = formatUtcDate(addUtcDays(eightWeekStart, index * 7))
+
+    return {
+      start: weekStart,
+      average: weeklyHRVByStart.get(weekStart) ?? null,
+    }
+  })
+  const availableWeeklyHRVAverages = hrvWeeks.flatMap((week) =>
+    week.average === null ? [] : [week.average],
   )
 
   return {
@@ -120,6 +146,7 @@ export async function getTrainingContext(
       elevation: roundedUpMeters(statistics.currentElevation),
       activities: statistics.currentActivities,
       totalDuration: formatDurationRoundedUp(statistics.currentDuration),
+      weeklyHrvAverage: weeklyHRVByStart.get(currentWeekStart) ?? null,
     },
     lastEightWeeks: {
       distance: metersToKilometersRoundedUp(statistics.eightWeekDistance),
@@ -131,6 +158,11 @@ export async function getTrainingContext(
       averageWeeklyElevation: roundedUpMeters(
         statistics.eightWeekElevation / 8,
       ),
+      averageWeeklyHrv: availableWeeklyHRVAverages.length > 0
+        ? availableWeeklyHRVAverages.reduce((sum, average) => sum + average, 0)
+          / availableWeeklyHRVAverages.length
+        : null,
+      hrvWeeks,
       weeks: weeklyStatistics.map((week) => ({
         start: week.weekStart,
         distance: metersToKilometersRoundedUp(week.distance),
@@ -220,6 +252,7 @@ Evaluate:
 - Consistency compared with previous weeks.
 - Contribution of non-running activities.
 - Relevant changes in training patterns.
+- HRV trends.
 
 2. PROGRESS
 

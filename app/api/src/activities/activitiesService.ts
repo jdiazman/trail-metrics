@@ -1,15 +1,16 @@
 import {
   type ActivityDateRange,
 } from './activityHelpers.ts'
-import type { ActivityRecord, ActivitySummary } from './activityModel.ts'
+import type { ActivityRecord, ActivitySummary, HRV } from './activityModel.ts'
 import { getGarminClient } from '../garmin/garminClient.ts'
 import type { GarminClientConfig } from '../garmin/garminModel.ts'
 import { query } from '../services/postgres.ts'
 import { getCurrentWeekUtcRange } from '../helpers/date.ts'
 import {
   getCurrentWeekActivitiesSql,
-  updateActivitiesSyncStatusSql,
+  updateSyncStatusSql,
   upsertActivitiesSql,
+  upsertHRVSql,
 } from './activitiesQueries.ts'
 
 interface ActivitySummaryQueryRow extends Omit<ActivitySummary, 'startedAt'> {
@@ -19,7 +20,7 @@ interface ActivitySummaryQueryRow extends Omit<ActivitySummary, 'startedAt'> {
 /**
  * Provided a list of activities, it will upsert the app storage.
  * @param activities 
- * @returns 
+ * @returns
  */
 const upsertActivities = async (
   activities: ActivityRecord[],
@@ -43,10 +44,28 @@ const upsertActivities = async (
 }
 
 /**
- * Update method for latest successfull activities fetch
+ * Upserts mapped HRV entries into app storage.
+ * @param hrv
+ * @returns
  */
-export const updateActivitiesSyncStatus = async (): Promise<void> => {
-  await query(updateActivitiesSyncStatusSql, ['garmin', 'activities'])
+const upsertHRV = async (
+  hrv: HRV[],
+): Promise<number> => {
+  if (hrv.length === 0) return 0
+
+  const rows = hrv.map((entry) => ({
+    calendar_date: entry.hrvSummary.calendarDate,
+    weekly_avg: entry.hrvSummary.weeklyAvg,
+    last_night_avg: entry.hrvSummary.lastNightAvg,
+    hrv_summary: entry.hrvSummary,
+  }))
+  const result = await query(upsertHRVSql, [JSON.stringify(rows)])
+
+  return result.rowCount ?? 0
+}
+
+const updateSyncStatus = async (resource: 'activities' | 'hrv'): Promise<void> => {
+  await query(updateSyncStatusSql, ['garmin', resource])
 }
 
 export const getCurrentWeekActivities = async (): Promise<ActivitySummary[]> => {
@@ -64,9 +83,9 @@ export const getCurrentWeekActivities = async (): Promise<ActivitySummary[]> => 
  * Main controller method for activity synchronization.
  * Received the app garmin client and the requested data ranges.
  * Calls garmin api and triggers local storage upsert.
- * @param garminConfig 
- * @param dateRange 
- * @returns 
+ * @param garminConfig
+ * @param dateRange
+ * @returns
  */
 export const syncActivitiesFromGarmin = async (
   garminConfig: GarminClientConfig,
@@ -75,7 +94,27 @@ export const syncActivitiesFromGarmin = async (
   const garminClient = await getGarminClient(garminConfig)
   const activities = await garminClient.fetchActivityRecords(dateRange)
   const syncedCount = await upsertActivities(activities)
-  await updateActivitiesSyncStatus()
+  await updateSyncStatus('activities')
+
+  return syncedCount
+}
+
+/**
+ * Main controller method for HRV synchronization.
+ * Received the app garmin client and the requested data ranges.
+ * Calls garmin api and triggers local storage upsert.
+ * @param garminConfig
+ * @param dateRange
+ * @returns
+ */
+export const syncHRVStatus = async (
+  garminConfig: GarminClientConfig,
+  dateRange: ActivityDateRange,
+): Promise<number> => {
+  const garminClient = await getGarminClient(garminConfig)
+  const hrvEntries = await garminClient.fetchHRVRecords(dateRange)
+  const syncedCount = await upsertHRV(hrvEntries)
+  await updateSyncStatus('hrv')
 
   return syncedCount
 }
