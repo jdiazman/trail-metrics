@@ -6,6 +6,7 @@ import Card from "@mui/material/Card"
 import CardContent from "@mui/material/CardContent"
 import Chip from "@mui/material/Chip"
 import CircularProgress from "@mui/material/CircularProgress"
+import Grid from "@mui/material/Grid"
 import IconButton from "@mui/material/IconButton"
 import Paper from "@mui/material/Paper"
 import CheckCircleOutlineRounded from "@mui/icons-material/CheckCircleOutlineRounded"
@@ -220,50 +221,46 @@ interface AITrainerSummaryProps {
 export const AITrainerSummary = ({ analysis }: AITrainerSummaryProps) => {
   return (
     <Stack spacing={2.5}>
-      <Box
-        sx={{
-          display: "grid",
-          gap: 1.5,
-          gridTemplateColumns: {
-            xs: "minmax(0, 1fr)",
-            md: "repeat(3, minmax(0, 1fr))",
-          },
-        }}
-      >
-        <QuickGlanceCard title="Status">
-          <Chip
-            color={statusColors[analysis.status]}
-            label={formatLabel(analysis.status)}
-            sx={{ alignSelf: "flex-start", fontWeight: 600 }}
-          />
-        </QuickGlanceCard>
+      <Grid container spacing={1.5}>
+        <Grid size={{ xs: 12, md: 3 }}>
+          <QuickGlanceCard title="Status">
+            <Chip
+              color={statusColors[analysis.status]}
+              label={formatLabel(analysis.status)}
+              sx={{ alignSelf: "flex-start", fontWeight: 600 }}
+            />
+          </QuickGlanceCard>
+        </Grid>
 
-        <QuickGlanceCard title="Weekly progress">
-          <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap" }}>
-            <Chip
-              label={`Distance · ${formatProgress(analysis.progress.distance)}`}
-              size="small"
-            />
-            <Chip
-              label={`Elevation · ${formatProgress(analysis.progress.elevation)}`}
-              size="small"
-        
-            />
-            <Chip
-              label={`Activities · ${analysis.progress.activities ?? "None"}`}
-              size="small"
-            />
-          </Stack>
-        </QuickGlanceCard>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <QuickGlanceCard title="Weekly progress">
+            <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap" }}>
+              <Chip
+                label={`Distance · ${formatProgress(analysis.progress.distance)}`}
+                size="small"
+              />
+              <Chip
+                label={`Elevation · ${formatProgress(analysis.progress.elevation)}`}
+                size="small"
+              />
+              <Chip
+                label={`Activities · ${analysis.progress.activities ?? "None"}`}
+                size="small"
+              />
+            </Stack>
+          </QuickGlanceCard>
+        </Grid>
 
-        <QuickGlanceCard title="Confidence">
-          <Chip
-            color={confidenceColors[analysis.confidence]}
-            label={formatLabel(analysis.confidence)}
-            sx={{ alignSelf: "flex-start", fontWeight: 600 }}
-          />
-        </QuickGlanceCard>
-      </Box>
+        <Grid size={{ xs: 12, md: 3 }}>
+          <QuickGlanceCard title="Confidence">
+            <Chip
+              color={confidenceColors[analysis.confidence]}
+              label={formatLabel(analysis.confidence)}
+              sx={{ alignSelf: "flex-start", fontWeight: 600 }}
+            />
+          </QuickGlanceCard>
+        </Grid>
+      </Grid>
 
       <Paper
         component="section"
