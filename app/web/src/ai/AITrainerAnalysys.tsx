@@ -243,10 +243,6 @@ export const AITrainerSummary = ({ analysis }: AITrainerSummaryProps) => {
                 label={`Elevation · ${formatProgress(analysis.progress.elevation)}`}
                 size="small"
               />
-              <Chip
-                label={`Activities · ${analysis.progress.activities ?? "None"}`}
-                size="small"
-              />
             </Stack>
           </QuickGlanceCard>
         </Grid>
