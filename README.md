@@ -32,6 +32,7 @@ Goals vs current training analytics and automated/background syncing are not imp
 - Add goal tracking against training analytics.
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
 - Centralize styling in an AppTheme
+- Backend API refactor, domain routing
 - Re-org the frontend structure -> Aiming for Model / View / Store approach
 
 ## 🎯 Goals
