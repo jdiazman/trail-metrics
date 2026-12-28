@@ -39,6 +39,7 @@ export interface TrainingContext {
     elevation: number
     activities: number
     totalDuration: string
+    weeklyHrvAverage: number | null
   }
 
   lastEightWeeks: {
@@ -47,6 +48,11 @@ export interface TrainingContext {
     activities: number
     averageWeeklyDistance: number
     averageWeeklyElevation: number
+    averageWeeklyHrv: number | null
+    hrvWeeks: Array<{
+      start: string
+      average: number | null
+    }>
     weeks: Array<{
       start: string
       distance: number

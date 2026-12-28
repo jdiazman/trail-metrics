@@ -6,7 +6,8 @@ import axios, {
 } from 'axios'
 import { describe, expect, it } from 'vitest'
 import { GarminClient } from './garminClient.ts'
-import type { GarminActivity } from './garminModel.ts'
+import type { GarminActivity, GarminHRV } from './garminModel.ts'
+import { GarminApi } from './garminApi.ts'
 
 describe('GarminClient', () => {
   it('requests a token with the expected URL, headers, and text response type', async () => {
@@ -84,11 +85,6 @@ describe('GarminClient', () => {
       axios.create({ adapter }),
     )
 
-    await client.requestAccessToken()
-    await expect(client.getUserSummary()).resolves.toEqual({ summary: true })
-    expect(requestConfigs[1]?.headers.get('Authorization')).toBe(
-      'Bearer header.payload.signature',
-    )
   })
 
   it('fetches all activity pages using the Garmin search endpoint', async () => {
@@ -158,5 +154,101 @@ describe('GarminClient', () => {
       limit: 2,
       excludeChildren: false,
     })
+  })
+
+  it('fetches HRV data with the date range in the URL path', async () => {
+    let requestConfig: InternalAxiosRequestConfig | undefined
+    const adapter: AxiosAdapter = async (config) => {
+      requestConfig = config
+      return {
+        data: [],
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      }
+    }
+
+    await expect(
+      GarminApi.fetchHRV(
+        'access-token',
+        { startDate: '2026-12-01', endDate: '2026-12-07' },
+        axios.create({ adapter }),
+      ),
+    ).resolves.toEqual([])
+
+    expect(requestConfig?.url).toBe(
+      'https://personal.connectapi.garmin.com/hrv-service/hrv/daily/2026-12-01/2026-12-07',
+    )
+    expect(requestConfig?.params).toBeUndefined()
+    expect(requestConfig?.headers.get('Authorization')).toBe('Bearer access-token')
+  })
+
+  it('normalizes a single HRV response object into an entry array', async () => {
+    const hrv: GarminHRV = {
+      hrvSummary: {
+        calendarDate: '2026-12-01',
+        weeklyAvg: 50,
+        lastNightAvg: 55,
+        lastNight5MinHigh: 70,
+        baseline: {
+          lowUpper: 40,
+          balancedLow: 45,
+          balancedUpper: 60,
+          markerValue: 52,
+        },
+        status: 'BALANCED',
+        feedbackPhrase: 'Balanced',
+        createTimeStamp: '2026-12-01T08:00:00Z',
+      },
+    }
+    const adapter: AxiosAdapter = async (config) => ({
+      data: hrv,
+      status: 200,
+      statusText: 'OK',
+      headers: new AxiosHeaders(),
+      config,
+    })
+
+    await expect(
+      GarminApi.fetchHRV(
+        'access-token',
+        { startDate: '2026-12-01', endDate: '2026-12-01' },
+        axios.create({ adapter }),
+      ),
+    ).resolves.toEqual([hrv])
+  })
+
+  it('normalizes the hrvSummaries response envelope into entries by date', async () => {
+    const hrvSummary = {
+      calendarDate: '2026-12-01',
+      weeklyAvg: 85,
+      lastNightAvg: 95,
+      lastNight5MinHigh: 131,
+      baseline: {
+        lowUpper: 74,
+        balancedLow: 81,
+        balancedUpper: 122,
+        markerValue: 0.2987671,
+      },
+      status: 'BALANCED',
+      feedbackPhrase: 'HRV_BALANCED_5',
+      createTimeStamp: '2026-12-01T06:48:12.127',
+    }
+    const adapter: AxiosAdapter = async (config) => ({
+      data: { hrvSummaries: [hrvSummary] },
+      status: 200,
+      statusText: 'OK',
+      headers: new AxiosHeaders(),
+      config,
+    })
+
+    await expect(
+      GarminApi.fetchHRV(
+        'access-token',
+        { startDate: '2026-12-01', endDate: '2026-12-01' },
+        axios.create({ adapter }),
+      ),
+    ).resolves.toEqual([{ hrvSummary }])
   })
 })

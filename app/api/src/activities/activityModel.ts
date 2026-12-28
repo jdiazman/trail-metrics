@@ -25,3 +25,21 @@ export interface ActivityRecord {
 export type ActivitySummary = Omit<ActivityRecord, 'rawPayload' | 'startedAt'> & {
   startedAt: string
 }
+
+export interface HRV {
+  hrvSummary: {
+    calendarDate: string
+    weeklyAvg: number
+    lastNightAvg: number
+    lastNight5MinHigh: number
+    baseline: {
+      lowUpper: number
+      balancedLow: number
+      balancedUpper: number
+      markerValue: number
+    }
+    status: string
+    feedbackPhrase: string
+    createTimeStamp: string
+  }
+}

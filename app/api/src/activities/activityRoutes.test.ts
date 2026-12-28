@@ -9,7 +9,7 @@ import {
   TrailMetricsConfig,
 } from '../config/configModel.ts'
 import { GarminClient, getGarminClient } from '../garmin/garminClient.ts'
-import type { ActivityRecord } from '../activities/activityModel.ts'
+import type { ActivityRecord, HRV } from '../activities/activityModel.ts'
 import { getCurrentWeekUtcRange } from '../helpers/date.ts'
 import { query } from '../services/postgres.ts'
 
@@ -124,6 +124,7 @@ describe('/activities/sync/garmin', () => {
       const defaultResponse = await fetch(`${baseUrl}/activities/sync/garmin`, {
         method: 'POST',
       })
+
       expect(defaultResponse.status).toBe(200)
       expect(fetchActivityRecords).toHaveBeenNthCalledWith(1, {
         startDate: defaultStartDate,
@@ -260,6 +261,69 @@ describe('/activities/sync/garmin', () => {
       expect(vi.mocked(query).mock.calls[1]?.[0]).toContain(
         'INSERT INTO trail_metrics.sync_state',
       )
+    })
+  })
+})
+
+describe('/activities/sync/hrv', () => {
+  it('upserts HRV entries and records the HRV sync status', async () => {
+    const hrv: HRV = {
+      hrvSummary: {
+        calendarDate: '2026-12-07',
+        weeklyAvg: 50,
+        lastNightAvg: 55,
+        lastNight5MinHigh: 70,
+        baseline: {
+          lowUpper: 40,
+          balancedLow: 45,
+          balancedUpper: 60,
+          markerValue: 52,
+        },
+        status: 'BALANCED',
+        feedbackPhrase: 'Balanced',
+        createTimeStamp: '2026-12-07T08:00:00Z',
+      },
+    }
+    const client = new GarminClient({ apiKey: 'garmin-api-key' })
+    const fetchHRVRecords = vi
+      .spyOn(client, 'fetchHRVRecords')
+      .mockResolvedValue([hrv])
+    vi.mocked(getGarminClient).mockResolvedValue(client)
+    vi.mocked(query)
+      .mockResolvedValueOnce({ rowCount: 1 } as never)
+      .mockResolvedValueOnce({ rowCount: 1 } as never)
+
+    await withServer(async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/activities/sync/hrv/garmin?fromDate=2026-12-01&toDate=2026-12-07`,
+        { method: 'POST' },
+      )
+
+      expect(response.status).toBe(200)
+      await expect(response.json()).resolves.toEqual({
+        status: 'completed',
+        syncedCount: 1,
+      })
+      expect(fetchHRVRecords).toHaveBeenCalledWith({
+        startDate: '2026-12-01',
+        endDate: '2026-12-07',
+      })
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(vi.mocked(query).mock.calls[0]?.[0]).toContain(
+        'INSERT INTO trail_metrics.hrv',
+      )
+      expect(vi.mocked(query).mock.calls[0]?.[1]).toEqual([
+        JSON.stringify([{
+          calendar_date: '2026-12-07',
+          weekly_avg: hrv.hrvSummary.weeklyAvg,
+          last_night_avg: hrv.hrvSummary.lastNightAvg,
+          hrv_summary: hrv.hrvSummary,
+        }]),
+      ])
+      expect(vi.mocked(query).mock.calls[1]?.[0]).toContain(
+        'INSERT INTO trail_metrics.sync_state',
+      )
+      expect(vi.mocked(query).mock.calls[1]?.[1]).toEqual(['garmin', 'hrv'])
     })
   })
 })

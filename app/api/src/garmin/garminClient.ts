@@ -3,11 +3,12 @@ import type {
   GarminActivity,
   GarminClientConfig,
   GarminFetchActivitiesParams,
+  GarminFetchHRVParams,
   GarminTokenResponse,
 } from "./garminModel.ts"
 import { GarminApi } from "./garminApi.ts"
-import type { ActivityRecord } from "../activities/activityModel.ts"
-import { mapGarminActivityToRecord } from "./garminActivityMapper.ts"
+import type { ActivityRecord, HRV } from "../activities/activityModel.ts"
+import { mapGarminActivityToRecord, mapGarminHRVToEntry } from "./garminActivityMapper.ts"
 
 /**
  * Client for Garmin Connect's Personal API.
@@ -35,14 +36,6 @@ export class GarminClient {
 
     this.accessToken = response
     return response
-  }
-
-  async getUserSummary(): Promise<unknown> {
-    if (!this.accessToken) {
-      throw new Error("Garmin client has not been initialized.")
-    }
-
-    return GarminApi.getUserSummary(this.accessToken, this.httpClient)
   }
 
   async fetchActivities(
@@ -88,7 +81,30 @@ export class GarminClient {
     const activities = await this.fetchActivities(params)
     return activities.map(mapGarminActivityToRecord)
   }
+
+/*
+ * Retrieves HRV entries from garmin API and maps them to
+ * internal domain.
+ * @param params
+ * @returns ActivityRecord[]
+ */
+  async fetchHRVRecords(
+    params: GarminFetchHRVParams,
+  ): Promise<HRV[]> {
+    if (!this.accessToken) {
+      throw new Error("Garmin client has not been initialized.")
+    }
+
+    const hrvEntries = await GarminApi.fetchHRV(
+      this.accessToken,
+      params,
+      this.httpClient,
+    )
+    return hrvEntries.map(mapGarminHRVToEntry)
+  }
 }
+
+
 
 // Singleton instance and initialization logic for the GarminClient
 let garminClientInstance: GarminClient | undefined

@@ -18,13 +18,26 @@ function App() {
       <Header />
       <Container component="main" maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
         <Stack spacing={3}>
-          <Box>
-            <Typography component="h1" sx={{ fontWeight: 700 }} variant="h4">
-              Dashboard
-            </Typography>
-            <Typography color="text.secondary" sx={{ mt: 0.75 }} variant="body1">
-              An overview of your training activity.
-            </Typography>
+          <Box
+            sx={{
+              alignItems: { xs: 'stretch', sm: 'flex-start' },
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              gap: 2,
+              justifyContent: 'space-between',
+            }}
+          >
+            <Box>
+              <Typography component="h1" sx={{ fontWeight: 700 }} variant="h4">
+                Athlete Dashboard
+              </Typography>
+              <Typography color="text.secondary" sx={{ mt: 0.75 }} variant="body1">
+                An overview of your training activity.
+              </Typography>
+            </Box>
+            <ActivitySyncCard
+              onSyncComplete={() => setActivityReloadKey((key) => key + 1)}
+            />
           </Box>
           <Box
             sx={{
@@ -33,14 +46,10 @@ function App() {
               gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
             }}
           >
-            <ActivitySyncCard
-              onSyncComplete={() => setActivityReloadKey((key) => key + 1)}
-            />
-            
             <GoalsCard />
+            <ActivityWeekCard reloadKey={activityReloadKey} />
           </Box>
           <AITrainerAnalysysCard reloadKey={activityReloadKey} />
-          <ActivityWeekCard reloadKey={activityReloadKey} />
         </Stack>
       </Container>
     </Box>

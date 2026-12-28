@@ -1,3 +1,5 @@
+import type { GarminHRV } from './garminSchema.ts'
+
 export interface GarminClientConfig {
   apiKey: string
 }
@@ -13,6 +15,11 @@ export interface GarminFetchActivitiesParams {
   activityType?: string
   activitySubType?: string
   eventType?: string
+}
+
+export interface GarminFetchHRVParams {
+  startDate: string
+  endDate: string
 }
 
 export interface GarminActivityType<TTypeKey extends string = string> {
@@ -81,5 +88,8 @@ export interface StrengthTrainingActivity
   totalReps?: number | null
 }
 
+export type { GarminHRV }
+
 export type GarminFetchActivitiesResponse = GarminActivity[]
+export type GarminFetchHRVResponse = GarminHRV[]
 export type GarminTokenResponse = Record<string, unknown> | string
