@@ -24,16 +24,13 @@ TrailMetrics is an early-stage, single-user prototype. The current MVP includes:
 - API and frontend tests.
 - Basic Ollama + Qwen AI Trainer Analysis -> Current week status + Compare against last 8 weeks
 
-Goals vs current training analytics and automated/background syncing are not implemented yet.
-
 ## ✔️ Next Steps
 
 - Define a reliable incremental sync strategy and show sync status in the dashboard.
 - Add goal tracking against training analytics.
 - Integrate MobX and a centralized Store / Model / View logic in frontend.
 - Centralize styling in an AppTheme
-- Backend API refactor, domain routing
-- Re-org the frontend structure -> Aiming for Model / View / Store approach
+- Rework the goals logic, more user friendly (values and tiemframes)
 
 ## 🎯 Goals
 
